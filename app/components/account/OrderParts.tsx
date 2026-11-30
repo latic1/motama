@@ -1,0 +1,83 @@
+import Image from "next/image";
+import Link from "next/link";
+import { getProduct, productImage } from "../../data/products";
+import { orderTotal, type Order, type OrderStatus } from "./account-store";
+
+const statusStyle: Record<OrderStatus, string> = {
+  Processing: "bg-ribbon/40 text-black",
+  Shipped: "bg-[#dbeafe] text-[#1e3a8a]",
+  Delivered: "bg-[#dcfce7] text-stock",
+};
+
+export function StatusBadge({ status }: { status: OrderStatus }) {
+  return (
+    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyle[status]}`}>
+      {status}
+    </span>
+  );
+}
+
+export function SampleBadge() {
+  return (
+    <span className="rounded-full bg-surface px-2.5 py-1 text-xs text-muted">Sample</span>
+  );
+}
+
+/** Small product photos for an order's items. */
+export function OrderThumbs({ order }: { order: Order }) {
+  return (
+    <div className="flex -space-x-3">
+      {order.items.slice(0, 4).map((item) => (
+        <div
+          key={`${item.slug}-${item.size}`}
+          className="relative h-14 w-11 overflow-hidden rounded-md ring-2 ring-white"
+        >
+          <Image src={productImage(item.slug)} alt="" fill sizes="44px" className="object-cover" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function OrderLines({ order }: { order: Order }) {
+  const subtotal = orderTotal(order) - order.shipping;
+  return (
+    <div className="flex flex-col gap-4">
+      <ul className="flex flex-col divide-y divide-surface">
+        {order.items.map((item) => {
+          const product = getProduct(item.slug);
+          return (
+            <li key={`${item.slug}-${item.size}`} className="flex items-center gap-4 py-3">
+              <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-md">
+                <Image src={productImage(item.slug)} alt="" fill sizes="64px" className="object-cover" />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+                <Link href={`/products/${item.slug}`} className="font-medium underline-offset-4 hover:underline">
+                  {product?.name ?? item.slug}
+                </Link>
+                <span className="text-muted">
+                  Size {item.size} · Qty {item.qty}
+                </span>
+              </div>
+              <span className="text-sm font-medium">${item.price * item.qty}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <dl className="flex flex-col gap-1.5 border-t border-surface pt-4 text-sm">
+        <div className="flex justify-between">
+          <dt className="text-muted">Subtotal</dt>
+          <dd>${subtotal}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-muted">Shipping</dt>
+          <dd>{order.shipping === 0 ? "Free" : `$${order.shipping}`}</dd>
+        </div>
+        <div className="flex justify-between text-base font-semibold">
+          <dt>Total</dt>
+          <dd>${orderTotal(order)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}

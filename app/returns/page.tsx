@@ -1,0 +1,10 @@
+import type { Metadata } from "next";
+import { InfoPageLayout } from "../components/InfoPageLayout";
+
+export const metadata: Metadata = {
+  title: "Returns - Motama",
+};
+
+export default function ReturnsPage() {
+  return <InfoPageLayout slug="returns" />;
+}
