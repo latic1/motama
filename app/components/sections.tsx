@@ -15,12 +15,12 @@ export function Hero() {
     <section className="flex w-full justify-center">
       <div className="relative h-[400px] w-full max-w-[1360px] overflow-hidden rounded-[2px] md:h-[600px]">
         <Image
-          src="/images/hero.png"
-          alt="T-shirts in cream, orange, black and green hanging on a rail"
+          src="/images/hero-striped-woven.webp"
+          alt="Three women in striped handwoven outfits standing on rocks in a desert at sunset"
           fill
           preload
           sizes="(min-width: 1440px) 1360px, 100vw"
-          className="object-cover"
+          className="object-cover object-[65%_0%] md:object-[50%_0%]"
         />
       </div>
     </section>
