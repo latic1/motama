@@ -12,6 +12,7 @@ export default function AllProductsPage() {
       name="All products"
       title="All products"
       products={allProducts}
+      filterable
     />
   );
 }

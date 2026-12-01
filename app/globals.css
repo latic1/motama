@@ -3,6 +3,8 @@
 @theme {
   /* Framer breakpoints: phone < 810, tablet 810–1439, desktop ≥ 1440 */
   --breakpoint-md: 810px;
+  /* Same as Tailwind's default, but in px so it sorts correctly between md and xl */
+  --breakpoint-lg: 1024px;
   --breakpoint-xl: 1440px;
 
   --color-muted: #696969;

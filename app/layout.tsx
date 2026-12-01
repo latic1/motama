@@ -14,6 +14,8 @@ const logoSerif = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
+  // Public address, used to build full links for social preview images.
+  metadataBase: new URL("https://motama.vercel.app"),
   title: "Motama - Online Shopping",
   description: "Fashion made from cloth handwoven by women in northern Ghana.",
 };
