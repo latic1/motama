@@ -3,12 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
+import { useRef } from "react";
 import { getProduct, productImage } from "../data/products";
 import { CloseIcon } from "./icons";
-import { shop, useShop } from "./shop-store";
+import { MAX_QTY, shop, useShop } from "./shop-store";
+import { formatPrice } from "../lib/format";
+import { useFocusTrap } from "../lib/useFocusTrap";
 
 export function CartDrawer() {
   const { panel, cart } = useShop();
+  const dialogRef = useRef<HTMLElement>(null);
+  useFocusTrap(dialogRef, panel === "cart", shop.panelOpener);
 
   const lines = cart.flatMap((item) => {
     const product = getProduct(item.slug);
@@ -24,11 +29,13 @@ export function CartDrawer() {
           {/* Transparent click-away layer, as in the original */}
           <button
             type="button"
+            tabIndex={-1}
             aria-label="Close cart"
             className="absolute inset-0 cursor-default"
             onClick={shop.closePanel}
           />
           <motion.aside
+            ref={dialogRef}
             role="dialog"
             aria-modal
             aria-label="Your cart"
@@ -48,7 +55,7 @@ export function CartDrawer() {
               </div>
               <button
                 type="button"
-                autoFocus
+                data-autofocus
                 aria-label="Close cart"
                 onClick={shop.closePanel}
                 className="flex size-10 cursor-pointer items-center justify-center rounded-[2px] bg-[#f3f3f3]"
@@ -79,11 +86,13 @@ export function CartDrawer() {
                       <Link
                         href={`/products/${product.slug}`}
                         onClick={shop.closePanel}
+                        tabIndex={-1}
+                        aria-hidden
                         className="relative h-[100px] w-20 shrink-0 overflow-hidden rounded-[2px]"
                       >
                         <Image
                           src={productImage(product.slug)}
-                          alt={product.name}
+                          alt=""
                           fill
                           sizes="80px"
                           className="object-cover"
@@ -99,7 +108,7 @@ export function CartDrawer() {
                             {product.name}
                           </Link>
                           <span className="text-sm font-semibold text-sale">
-                            ${product.price * item.qty}
+                            {formatPrice(product.price * item.qty)}
                           </span>
                         </div>
                         <p className="text-xs text-muted">
@@ -122,8 +131,9 @@ export function CartDrawer() {
                             <button
                               type="button"
                               aria-label="Increase quantity"
+                              disabled={item.qty >= MAX_QTY}
                               onClick={() => shop.setQty(item, item.qty + 1)}
-                              className="size-8 cursor-pointer text-base"
+                              className="size-8 cursor-pointer text-base disabled:cursor-default disabled:text-muted"
                             >
                               +
                             </button>
@@ -146,7 +156,7 @@ export function CartDrawer() {
             <footer className="flex flex-col gap-6 px-6 pt-6 pb-6">
               <div className="flex items-center justify-between">
                 <span className="text-lg leading-[1.2] font-semibold">Subtotal</span>
-                <span className="text-base font-bold">${subtotal}</span>
+                <span className="text-base font-bold">{formatPrice(subtotal)}</span>
               </div>
               {lines.length > 0 ? (
                 <Link

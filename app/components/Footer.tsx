@@ -6,16 +6,18 @@ import {
   XLogoIcon,
   YoutubeIcon,
 } from "./icons";
+import { SOCIAL_LINKS } from "../data/contact";
 import { Logo } from "./Logo";
 import { PaymentBadges } from "./PaymentBadges";
 
+// Only profiles with a URL in data/contact.ts are shown.
 const socials = [
-  { label: "Facebook", icon: FacebookIcon },
-  { label: "Instagram", icon: InstagramIcon },
-  { label: "TikTok", icon: TiktokIcon },
-  { label: "X", icon: XLogoIcon },
-  { label: "YouTube", icon: YoutubeIcon },
-];
+  { label: "Facebook", icon: FacebookIcon, href: SOCIAL_LINKS.facebook },
+  { label: "Instagram", icon: InstagramIcon, href: SOCIAL_LINKS.instagram },
+  { label: "TikTok", icon: TiktokIcon, href: SOCIAL_LINKS.tiktok },
+  { label: "X", icon: XLogoIcon, href: SOCIAL_LINKS.x },
+  { label: "YouTube", icon: YoutubeIcon, href: SOCIAL_LINKS.youtube },
+].filter((s) => s.href);
 
 const legal = [
   { label: "Refund policy", href: "/returns" },
@@ -68,19 +70,23 @@ export function Footer() {
             <p className="max-w-[280px] text-sm leading-[1.6] text-white/70">
               Discover timeless pieces for effortless style.
             </p>
-            <ul className="flex items-center gap-2.5">
-              {socials.map(({ label, icon: Icon }) => (
-                <li key={label}>
-                  <a
-                    href="#"
-                    aria-label={label}
-                    className="flex size-8 items-center justify-center rounded-full bg-white text-black transition-opacity hover:opacity-80"
-                  >
-                    <Icon className="size-[18px]" />
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {socials.length > 0 && (
+              <ul className="flex items-center gap-2.5">
+                {socials.map(({ label, icon: Icon, href }) => (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Motama on ${label}`}
+                      className="flex size-8 items-center justify-center rounded-full bg-white text-black transition-opacity hover:opacity-80"
+                    >
+                      <Icon className="size-[18px]" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {columns.map((col) => (

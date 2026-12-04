@@ -7,10 +7,11 @@ import { productImage, type Product, type ProductDetails } from "../data/product
 import { FavouriteButton } from "./FavouriteButton";
 import { CalendarIcon, PackageIcon, ShieldCheckIcon } from "./icons";
 import { PaymentBadges } from "./PaymentBadges";
-import { shop } from "./shop-store";
+import { MAX_QTY, shop } from "./shop-store";
 import { SizeChartModal } from "./SizeChartModal";
+import { formatPrice } from "../lib/format";
 
-const price = (n: number) => `$${n}`;
+const price = formatPrice;
 
 export function ProductDetail({
   product,
@@ -28,6 +29,8 @@ export function ProductDetail({
   const [size, setSize] = useState(details.sizes[0]);
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState("");
+  /** Set when the cart's limit meant fewer were added than asked for. */
+  const [capped, setCapped] = useState<{ asked: number; added: number } | null>(null);
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   const closeSizeChart = useCallback(() => setSizeChartOpen(false), []);
 
@@ -74,7 +77,7 @@ export function ProductDetail({
       </div>
 
       {/* Details */}
-      <div className="flex flex-col gap-8 px-4 pt-4 md:w-[500px] md:shrink-0 md:p-0">
+      <div className="flex flex-col gap-8 px-4 pt-4 md:w-[45%] md:max-w-[500px] md:shrink-0 md:p-0">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
             <p className="text-base leading-[1.6] tracking-[-0.02em] text-muted">
@@ -124,7 +127,7 @@ export function ProductDetail({
               rows={2}
               maxLength={300}
               placeholder="Leave us a note for this item (optional)"
-              className="w-full resize-none rounded-[2px] p-3 text-sm ring-[0.8px] ring-black/20 outline-none ring-inset placeholder:text-black/40 focus-visible:ring-black"
+              className="w-full resize-none rounded-[2px] p-3 text-sm ring-[0.8px] ring-black/20 outline-none ring-inset placeholder:text-black/60 focus-visible:ring-black"
             />
           </label>
 
@@ -144,16 +147,20 @@ export function ProductDetail({
               <input
                 type="number"
                 min={1}
+                max={MAX_QTY}
                 value={qty}
                 aria-label="Quantity"
-                onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))}
+                onChange={(e) =>
+                  setQty(Math.min(MAX_QTY, Math.max(1, Math.floor(Number(e.target.value)) || 1)))
+                }
                 className="w-20 [appearance:textfield] bg-transparent text-center text-base outline-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <button
                 type="button"
                 aria-label="Increase quantity"
-                onClick={() => setQty((q) => q + 1)}
-                className="flex size-10 cursor-pointer items-center justify-center"
+                disabled={qty >= MAX_QTY}
+                onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
+                className="flex size-10 cursor-pointer items-center justify-center text-black disabled:cursor-default disabled:text-muted"
               >
                 <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden>
                   <path d="M1.5 8h13M8 1.5v13" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
@@ -162,14 +169,18 @@ export function ProductDetail({
             </div>
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
                 const trimmed = note.trim();
-                shop.addToCart({
-                  slug: product.slug,
-                  size,
-                  qty,
-                  ...(trimmed && { note: trimmed }),
-                });
+                const added = shop.addToCart(
+                  {
+                    slug: product.slug,
+                    size,
+                    qty,
+                    ...(trimmed && { note: trimmed }),
+                  },
+                  e.currentTarget,
+                );
+                setCapped(added < qty ? { asked: qty, added } : null);
                 setQty(1);
                 setNote("");
               }}
@@ -183,6 +194,13 @@ export function ProductDetail({
               className="size-10 shrink-0 rounded-[2px] ring-[0.8px] ring-black ring-inset"
             />
           </div>
+
+          <p role="status" className="text-sm leading-[1.4] text-sale empty:hidden">
+            {capped &&
+              (capped.added === 0
+                ? `Your cart already has the most you can order in this size: ${MAX_QTY}.`
+                : `Only ${capped.added} of ${capped.asked} added: you can order up to ${MAX_QTY} in this size.`)}
+          </p>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="flex items-center gap-2 text-xs leading-[1.3] font-medium">

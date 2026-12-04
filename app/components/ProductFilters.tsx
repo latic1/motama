@@ -1,10 +1,16 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { menProducts, womenProducts, type Product } from "../data/products";
 import { CloseIcon } from "./icons";
 import { ProductCard } from "./sections";
+import { useFocusTrap } from "../lib/useFocusTrap";
+
+// Card widths next to the filter sidebar: 3 across from 1440px (about 352px),
+// 2 across from 1024px (up to about 40% of the window), 3 across on tablets.
+const FILTER_GRID_SIZES =
+  "(min-width: 1440px) 360px, (min-width: 1024px) 40vw, (min-width: 810px) 33vw, 100vw";
 
 type Sort = "featured" | "price-asc" | "price-desc" | "name";
 
@@ -73,7 +79,7 @@ function Check({
 }) {
   return (
     <label
-      className={`flex cursor-pointer items-center gap-3 text-sm ${count === 0 && !checked ? "text-black/35" : ""}`}
+      className={`flex cursor-pointer items-center gap-3 text-sm ${count === 0 && !checked ? "text-black/60" : ""}`}
     >
       <input type="checkbox" checked={checked} onChange={onChange} className="size-4 cursor-pointer accent-black" />
       <span className="flex-1">{label}</span>
@@ -137,6 +143,8 @@ export function FilterableProductGrid({ products }: { products: Product[] }) {
   const [filters, setFilters] = useState<Filters>(NONE);
   const [sort, setSort] = useState<Sort>("featured");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerRef = useRef<HTMLElement>(null);
+  useFocusTrap(drawerRef, drawerOpen);
 
   const filtered = useMemo(() => {
     const list = products.filter((p) => matches(p, filters));
@@ -266,7 +274,7 @@ export function FilterableProductGrid({ products }: { products: Product[] }) {
           {filtered.length > 0 ? (
             <div className="grid grid-cols-1 gap-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
               {filtered.map((p) => (
-                <ProductCard key={p.slug} product={p} />
+                <ProductCard key={p.slug} product={p} sizes={FILTER_GRID_SIZES} />
               ))}
             </div>
           ) : (
@@ -290,6 +298,7 @@ export function FilterableProductGrid({ products }: { products: Product[] }) {
           <div key="filters" className="fixed inset-0 z-[60] lg:hidden">
             <motion.button
               type="button"
+              tabIndex={-1}
               aria-label="Close filters"
               className="absolute inset-0 cursor-default bg-black/40"
               onClick={() => setDrawerOpen(false)}
@@ -298,6 +307,7 @@ export function FilterableProductGrid({ products }: { products: Product[] }) {
               exit={{ opacity: 0 }}
             />
             <motion.aside
+              ref={drawerRef}
               role="dialog"
               aria-modal
               aria-label="Filters"
@@ -311,7 +321,7 @@ export function FilterableProductGrid({ products }: { products: Product[] }) {
                 <h2 className="text-lg font-medium">Filters</h2>
                 <button
                   type="button"
-                  autoFocus
+                  data-autofocus
                   aria-label="Close filters"
                   onClick={() => setDrawerOpen(false)}
                   className="flex size-10 cursor-pointer items-center justify-center rounded-full hover:bg-surface"
