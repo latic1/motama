@@ -1,0 +1,21 @@
+"use client";
+
+import { LinkList } from "../_components/LinkList";
+import { PageHeader } from "../_components/ui";
+
+/** Phone only: everything that doesn't fit in the tab bar. */
+export function MorePage() {
+  return (
+    <>
+      <PageHeader title="More" />
+      <LinkList
+        items={[
+          { href: "/admin/collections", title: "Collections", hint: "Women, Men and new drops" },
+          { href: "/admin/content", title: "Content", hint: "Policies, size charts, home page, story pages" },
+          { href: "/admin/settings", title: "Settings", hint: "Currencies, delivery, payments, messages" },
+          { href: "/admin/sign-in", title: "Sign out", hint: "You'll need a new code to come back in" },
+        ]}
+      />
+    </>
+  );
+}
