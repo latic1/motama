@@ -9,6 +9,7 @@ import {
   PackageIcon,
   ShieldCheckIcon,
 } from "./icons";
+import { formatPrice } from "../lib/format";
 
 export function Hero() {
   return (
@@ -89,14 +90,20 @@ export function Breadcrumb({
   );
 }
 
-const price = (n: number) => `$${n}`;
+const price = formatPrice;
+
+/** Card widths in the plain product grid: 4 across from 1440px, 3 from 810px, 1 below. */
+const GRID_SIZES = "(min-width: 1440px) 334px, (min-width: 810px) 33vw, 100vw";
 
 export function ProductCard({
   product,
   className = "flex",
+  sizes = GRID_SIZES,
 }: {
   product: Product;
   className?: string;
+  /** How wide the photo shows, so the browser downloads the right size. */
+  sizes?: string;
 }) {
   return (
     <div className={`group relative flex-col self-start ${className}`}>
@@ -109,7 +116,7 @@ export function ProductCard({
             src={productImage(product.slug)}
             alt={product.name}
             fill
-            sizes="(min-width: 1440px) 334px, (min-width: 810px) 33vw, 100vw"
+            sizes={sizes}
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         </div>
@@ -164,14 +171,15 @@ export function NewCollection() {
   return (
     <section className="flex w-full flex-col">
       <SectionTitle title="New collection" aside="SOON" />
-      <div className="flex flex-col md:flex-row">
+      {/* Two across on phones, so the four photos don't make a 2,000px scroll */}
+      <div className="grid grid-cols-2 md:flex md:flex-row">
         {[1, 2, 3, 4].map((n) => (
-          <div key={n} className="relative h-[500px] w-full md:h-[600px] md:flex-1">
+          <div key={n} className="relative h-[280px] w-full md:h-[600px] md:flex-1">
             <Image
               src={`/images/collection/${n}.jpg`}
               alt=""
               fill
-              sizes="(min-width: 810px) 25vw, 100vw"
+              sizes="(min-width: 810px) 25vw, 50vw"
               className="object-cover object-bottom"
             />
           </div>

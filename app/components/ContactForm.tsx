@@ -1,14 +1,28 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { CONTACT_EMAIL } from "../data/contact";
+import { Field, PrimaryButton, textareaClass } from "./account/fields";
 
-// Layout only: messages aren't sent anywhere yet.
+// There is no mail server yet, so the form opens the visitor's own email app
+// with the message filled in, addressed to CONTACT_EMAIL.
 export function ContactForm() {
-  const [sent, setSent] = useState(false);
+  const [opened, setOpened] = useState(false);
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSent(true);
+    const d = new FormData(e.currentTarget);
+    const s = (k: string) => String(d.get(k) ?? "").trim();
+    const order = s("order");
+    const subject = order ? `Question about order ${order}` : "Question for Motama";
+    const body = [
+      s("message"),
+      "",
+      `${s("name")} (${s("email")})`,
+      ...(order ? [`Order number: ${order}`] : []),
+    ].join("\n");
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setOpened(true);
   };
 
   return (
@@ -18,47 +32,27 @@ export function ContactForm() {
     >
       <h2 className="text-xl leading-[1.4] font-medium">Send us a message</h2>
       <div className="grid gap-5 md:grid-cols-2">
-        <Field label="Name" name="name" autoComplete="name" />
-        <Field label="Email" name="email" type="email" autoComplete="email" />
+        <Field label="Name" name="name" autoComplete="name" required />
+        <Field label="Email" name="email" type="email" autoComplete="email" required />
       </div>
-      <Field label="Order number (optional)" name="order" required={false} />
-      <label className="flex flex-col gap-2.5">
-        <span className="text-base leading-[1.6] tracking-[-0.02em]">Message</span>
-        <textarea
-          name="message"
-          required
-          rows={5}
-          className="w-full resize-y rounded-[2px] bg-white p-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-black"
-        />
+      <Field label="Order number" name="order" />
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-medium">Message</span>
+        <textarea name="message" required rows={5} className={textareaClass} />
       </label>
-      <button
-        type="submit"
-        className="h-10 cursor-pointer self-start rounded-[2px] bg-black px-8 text-sm font-medium text-white transition-opacity hover:opacity-85"
-      >
+      <PrimaryButton type="submit" className="self-start">
         Send message
-      </button>
-      {sent && (
-        <p className="text-sm text-muted">
-          Thanks! This form isn’t connected yet, so your message wasn’t sent.
+      </PrimaryButton>
+      {opened && (
+        <p role="status" className="text-sm text-black/70">
+          Your email app should now open with your message ready to send. If it
+          didn&apos;t, email us at{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="text-black underline underline-offset-4">
+            {CONTACT_EMAIL}
+          </a>
+          .
         </p>
       )}
     </form>
-  );
-}
-
-function Field({
-  label,
-  required = true,
-  ...input
-}: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <label className="flex flex-col gap-2.5">
-      <span className="text-base leading-[1.6] tracking-[-0.02em]">{label}</span>
-      <input
-        required={required}
-        {...input}
-        className="h-10 w-full rounded-[2px] bg-white p-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-black"
-      />
-    </label>
   );
 }

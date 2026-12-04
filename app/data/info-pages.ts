@@ -2,6 +2,8 @@
 // before going live: the figures here (free shipping over $50, 60-day returns,
 // 3-day delivery, FIRST50) are the ones already used elsewhere on the site.
 
+import { CONTACT_EMAIL } from "./contact";
+
 export type InfoSection = {
   heading: string;
   paragraphs?: string[];
@@ -135,7 +137,7 @@ export const infoPages = [
     sections: [
       {
         heading: "Customer service",
-        list: ["Email: hello@motama.example", "Monday to Friday, 9:00 to 17:00"],
+        list: [`Email: ${CONTACT_EMAIL}`, "Monday to Friday, 9:00 to 17:00"],
       },
       {
         heading: "Before you write",

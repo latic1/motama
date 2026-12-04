@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { PageBanner } from "../sections";
 import { accounts, useAccount, type Account } from "./account-store";
 
@@ -18,9 +18,12 @@ export function AccountShell({ children }: { children: (account: Account) => Rea
   const { ready, account } = useAccount();
   const pathname = usePathname();
   const router = useRouter();
+  // Set while signing out, so the signed-out redirect below doesn't override
+  // the trip to the home page.
+  const signingOut = useRef(false);
 
   useEffect(() => {
-    if (ready && !account) {
+    if (ready && !account && !signingOut.current) {
       router.replace(`/account/sign-in?next=${encodeURIComponent(pathname)}`);
     }
   }, [ready, account, pathname, router]);
@@ -54,6 +57,7 @@ export function AccountShell({ children }: { children: (account: Account) => Rea
             <button
               type="button"
               onClick={() => {
+                signingOut.current = true;
                 accounts.signOut();
                 router.push("/");
               }}

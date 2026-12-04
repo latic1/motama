@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductDetail } from "../../components/ProductDetail";
@@ -25,10 +26,29 @@ export function generateStaticParams() {
   return allProducts.map((p) => ({ slug: p.slug }));
 }
 
-export async function generateMetadata(props: PageProps<"/products/[slug]">) {
+/** First sentence of the description, for search results and link previews. */
+const firstSentence = (text: string) => text.match(/^.+?[.!?](\s|$)/)?.[0].trim() ?? text;
+
+export async function generateMetadata(
+  props: PageProps<"/products/[slug]">,
+): Promise<Metadata> {
   const { slug } = await props.params;
   const product = getProduct(slug);
-  return { title: product ? `${product.name} - Motama` : "Motama" };
+  if (!product) return { title: "Motama" };
+
+  const title = `${product.name} - Motama`;
+  const details = getDetails(slug);
+  const description = details?.description
+    ? firstSentence(details.description)
+    : `${product.name}, made from cloth handwoven by women in northern Ghana.`;
+  const images = [{ url: productPhotos(slug)[0], alt: product.name }];
+
+  return {
+    title,
+    description,
+    openGraph: { title, description, images, type: "website" },
+    twitter: { card: "summary_large_image", title, description, images },
+  };
 }
 
 export default async function ProductPage(props: PageProps<"/products/[slug]">) {

@@ -230,7 +230,6 @@ export const productDetails: Partial<Record<Slug, ProductDetails>> = {
     description:
       "A long sleeved tissue tee featuring the number 13 at front chest area while the back bears a smart hashtag of the company's namesake. This tee from BLK OPM has unfinished edges. Color Mood Indigo. 100% Cotton.",
     fitNote: "Matt is 6’2”, Chest 38”, Waist 31”, Inseam 34.5”.",
-    alsoAvailable: { label: "Black", href: "#" },
     care: [
       "Machine wash cold with similar colours.",
       "The unfinished edges are part of the design: avoid tumble drying to keep them neat.",

@@ -23,7 +23,14 @@ export type Address = {
   isDefault: boolean;
 };
 
-export type OrderItem = { slug: string; size: string; qty: number; price: number };
+export type OrderItem = {
+  slug: string;
+  size: string;
+  qty: number;
+  price: number;
+  /** The note the shopper left with this item, if any. */
+  note?: string;
+};
 
 export type OrderStatus = "Processing" | "Shipped" | "Delivered";
 
@@ -47,12 +54,16 @@ export type Account = {
 type Saved = {
   accounts: Record<string, Account>;
   current: string | null;
-  /** The most recent order placed at checkout, for the confirmation page. */
-  lastOrder: Order | null;
 };
 
 const KEY = "motama-account";
-const EMPTY: Saved = { accounts: {}, current: null, lastOrder: null };
+const EMPTY: Saved = { accounts: {}, current: null };
+
+// The most recent checkout order, for the confirmation page. It holds a name,
+// address and phone number, so it lives in sessionStorage (cleared when the tab
+// closes) and is also cleared on sign-out, not kept for the next visitor.
+const LAST_ORDER_KEY = "motama-last-order";
+let lastOrder: Order | null = null;
 
 let saved: Saved = EMPTY;
 let loaded = false;
@@ -68,7 +79,7 @@ function refreshSnapshot() {
   snapshot = {
     ready: true,
     account: saved.current ? (saved.accounts[saved.current] ?? null) : null,
-    lastOrder: saved.lastOrder,
+    lastOrder,
   };
 }
 
@@ -77,11 +88,32 @@ function load() {
   loaded = true;
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) saved = { ...EMPTY, ...(JSON.parse(raw) as Saved) };
+    if (raw) {
+      const parsed = JSON.parse(raw) as Saved & { lastOrder?: unknown };
+      saved = { accounts: parsed.accounts ?? {}, current: parsed.current ?? null };
+      // Older versions kept the last order here permanently: remove it.
+      if ("lastOrder" in parsed) localStorage.setItem(KEY, JSON.stringify(saved));
+    }
   } catch {
     // Unreadable or blocked storage: start signed out.
   }
+  try {
+    const rawOrder = sessionStorage.getItem(LAST_ORDER_KEY);
+    lastOrder = rawOrder ? (JSON.parse(rawOrder) as Order) : null;
+  } catch {
+    lastOrder = null;
+  }
   refreshSnapshot();
+}
+
+function setLastOrder(order: Order | null) {
+  lastOrder = order;
+  try {
+    if (order) sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+    else sessionStorage.removeItem(LAST_ORDER_KEY);
+  } catch {
+    // Blocked storage: keep it in memory for this page only.
+  }
 }
 
 function commit(next: Saved) {
@@ -101,7 +133,12 @@ function subscribe(listener: () => void) {
   const onStorage = (e: StorageEvent) => {
     if (e.key !== KEY) return;
     try {
-      saved = e.newValue ? { ...EMPTY, ...(JSON.parse(e.newValue) as Saved) } : EMPTY;
+      const parsed = e.newValue ? (JSON.parse(e.newValue) as Saved) : EMPTY;
+      const next = { accounts: parsed.accounts ?? {}, current: parsed.current ?? null };
+      // Signed out or switched account in another tab: this tab's last order
+      // belongs to the previous person, so drop it too.
+      if (next.current !== saved.current) setLastOrder(null);
+      saved = next;
     } catch {
       return;
     }
@@ -127,7 +164,10 @@ export function useAccount() {
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-export const newOrderId = () => `MT-${10000 + Math.floor(Math.random() * 89999)}`;
+// Time-based, plus random letters so two orders in the same millisecond still differ.
+// A server-side order system should hand out the real numbers.
+export const newOrderId = () =>
+  `MT-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 
 function sampleOrders(): Order[] {
   const pick = (slug: string) => allProducts.find((p) => p.slug === slug)!;
@@ -197,6 +237,7 @@ export const accounts = {
   },
 
   signOut() {
+    setLastOrder(null);
     commit({ ...saved, current: null });
   },
 
@@ -225,7 +266,8 @@ export const accounts = {
             [current]: { ...saved.accounts[current], orders: [order, ...saved.accounts[current].orders] },
           }
         : saved.accounts;
-    commit({ ...saved, accounts: withOrder, lastOrder: order });
+    setLastOrder(order);
+    commit({ ...saved, accounts: withOrder });
   },
 
   saveAddress(address: Omit<Address, "id"> & { id?: string }) {

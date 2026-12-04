@@ -17,22 +17,62 @@ type Saved = { cart: CartItem[]; favourites: string[]; recentlyViewed: string[] 
 export type Panel = "search" | "cart" | null;
 type State = Saved & { panel: Panel };
 
-const KEY = "mottama-shop";
+// Spelled like the brand and the account key ("motama-account"). Keep it fixed:
+// renaming it again would empty everyone's cart and favourites.
+const KEY = "motama-shop";
+/** Earlier, misspelt key: read once and moved to KEY. */
+const LEGACY_KEY = "mottama-shop";
 const EMPTY: State = { cart: [], favourites: [], recentlyViewed: [], panel: null };
 const RECENT_LIMIT = 8;
+/** Most of one item a shopper can order in one go: pieces are handwoven in small batches. */
+export const MAX_QTY = 10;
+const clampQty = (qty: number) => Math.min(MAX_QTY, Math.max(1, Math.floor(qty) || 1));
 
 let state: State = EMPTY;
 let loaded = false;
+/** The control that opened the current panel, so focus can return to it. */
+let panelOpener: HTMLElement | null = null;
 const listeners = new Set<() => void>();
+
+/** Restores saved data, keeping each cart line's quantity within 1..MAX_QTY. */
+function restore(saved: Partial<Saved>): Saved {
+  const merged = { ...EMPTY, ...saved };
+  return {
+    cart: (merged.cart ?? []).map((line) => ({ ...line, qty: clampQty(line.qty) })),
+    favourites: merged.favourites ?? [],
+    recentlyViewed: merged.recentlyViewed ?? [],
+  };
+}
 
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
+  let raw: string | null = null;
+  let legacy: string | null = null;
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) state = { ...EMPTY, ...(JSON.parse(raw) as Saved) };
+    raw = localStorage.getItem(KEY);
+    legacy = localStorage.getItem(LEGACY_KEY);
   } catch {
-    // Unreadable or blocked storage: start empty.
+    // Blocked storage: start empty.
+  }
+  // Use the current key when it exists, otherwise the old misspelt one.
+  const selected = raw ?? legacy;
+  if (selected) {
+    try {
+      state = { ...state, ...restore(JSON.parse(selected) as Partial<Saved>) };
+    } catch {
+      // Unreadable data: start empty.
+    }
+  }
+  // Move the old key across. Remove it only once its data is safely copied,
+  // or when the current key already holds the data.
+  if (legacy !== null) {
+    try {
+      if (raw === null) localStorage.setItem(KEY, legacy);
+      localStorage.removeItem(LEGACY_KEY);
+    } catch {
+      // Copy failed: keep the old key so nothing is lost.
+    }
   }
 }
 
@@ -60,8 +100,8 @@ function subscribe(listener: () => void) {
   const onStorage = (e: StorageEvent) => {
     if (e.key !== KEY) return;
     try {
-      const saved = e.newValue ? (JSON.parse(e.newValue) as Saved) : EMPTY;
-      state = { ...state, ...EMPTY, ...saved, panel: state.panel };
+      const saved = e.newValue ? (JSON.parse(e.newValue) as Partial<Saved>) : EMPTY;
+      state = { ...state, ...restore(saved), panel: state.panel };
     } catch {
       return;
     }
@@ -91,19 +131,28 @@ const sameLine = (a: CartItem, b: Omit<CartItem, "qty">) =>
   (a.note ?? "") === (b.note ?? "");
 
 export const shop = {
-  openPanel: (panel: Panel) => set({ panel }),
+  /** `opener` is the button that opened the panel; focus returns to it on close. */
+  openPanel(panel: Panel, opener?: HTMLElement | null) {
+    panelOpener = opener ?? null;
+    set({ panel });
+  },
+  /** For the search and cart pop-ups' focus handling. */
+  panelOpener: () => panelOpener,
   closePanel: () => set({ panel: null }),
 
-  addToCart(item: CartItem) {
+  /** Returns how many were actually added: fewer than asked when a line hits MAX_QTY. */
+  addToCart(item: CartItem, opener?: HTMLElement | null): number {
+    panelOpener = opener ?? null;
     const existing = state.cart.find((c) => sameLine(c, item));
+    const before = existing?.qty ?? 0;
+    const after = existing ? clampQty(before + item.qty) : clampQty(item.qty);
     set({
       cart: existing
-        ? state.cart.map((c) =>
-            c === existing ? { ...c, qty: c.qty + item.qty } : c,
-          )
-        : [...state.cart, item],
+        ? state.cart.map((c) => (c === existing ? { ...c, qty: after } : c))
+        : [...state.cart, { ...item, qty: after }],
       panel: "cart",
     });
+    return after - before;
   },
 
   setQty(item: CartItem, qty: number) {
@@ -111,7 +160,7 @@ export const shop = {
       cart:
         qty < 1
           ? state.cart.filter((c) => c !== item)
-          : state.cart.map((c) => (c === item ? { ...c, qty } : c)),
+          : state.cart.map((c) => (c === item ? { ...c, qty: clampQty(qty) } : c)),
     });
   },
 

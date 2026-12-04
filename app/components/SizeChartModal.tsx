@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { CloseIcon } from "./icons";
 import { SizeChartTable } from "./SizeChartTable";
+import { useFocusTrap } from "../lib/useFocusTrap";
 
 export function SizeChartModal({
   open,
@@ -13,6 +14,9 @@ export function SizeChartModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -37,6 +41,7 @@ export function SizeChartModal({
           onClick={onClose}
         >
           <motion.div
+            ref={dialogRef}
             role="dialog"
             aria-modal
             aria-labelledby="size-chart-title"
@@ -53,7 +58,7 @@ export function SizeChartModal({
               </h2>
               <button
                 type="button"
-                autoFocus
+                data-autofocus
                 aria-label="Close size chart"
                 onClick={onClose}
                 className="flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface"

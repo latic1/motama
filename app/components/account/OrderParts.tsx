@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getProduct, productImage } from "../../data/products";
 import { orderTotal, type Order, type OrderStatus } from "./account-store";
+import { formatPrice } from "../../lib/format";
 
 const statusStyle: Record<OrderStatus, string> = {
   Processing: "bg-ribbon/40 text-black",
@@ -27,9 +28,10 @@ export function SampleBadge() {
 export function OrderThumbs({ order }: { order: Order }) {
   return (
     <div className="flex -space-x-3">
-      {order.items.slice(0, 4).map((item) => (
+      {order.items.slice(0, 4).map((item, i) => (
         <div
-          key={`${item.slug}-${item.size}`}
+          // An order can hold the same product and size twice (different notes).
+          key={i}
           className="relative h-14 w-11 overflow-hidden rounded-md ring-2 ring-white"
         >
           <Image src={productImage(item.slug)} alt="" fill sizes="44px" className="object-cover" />
@@ -44,10 +46,10 @@ export function OrderLines({ order }: { order: Order }) {
   return (
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col divide-y divide-surface">
-        {order.items.map((item) => {
+        {order.items.map((item, i) => {
           const product = getProduct(item.slug);
           return (
-            <li key={`${item.slug}-${item.size}`} className="flex items-center gap-4 py-3">
+            <li key={i} className="flex items-center gap-4 py-3">
               <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-md">
                 <Image src={productImage(item.slug)} alt="" fill sizes="64px" className="object-cover" />
               </div>
@@ -58,8 +60,9 @@ export function OrderLines({ order }: { order: Order }) {
                 <span className="text-muted">
                   Size {item.size} · Qty {item.qty}
                 </span>
+                {item.note && <span className="text-xs text-muted italic">Note: {item.note}</span>}
               </div>
-              <span className="text-sm font-medium">${item.price * item.qty}</span>
+              <span className="text-sm font-medium">{formatPrice(item.price * item.qty)}</span>
             </li>
           );
         })}
@@ -67,15 +70,15 @@ export function OrderLines({ order }: { order: Order }) {
       <dl className="flex flex-col gap-1.5 border-t border-surface pt-4 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted">Subtotal</dt>
-          <dd>${subtotal}</dd>
+          <dd>{formatPrice(subtotal)}</dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-muted">Shipping</dt>
-          <dd>{order.shipping === 0 ? "Free" : `$${order.shipping}`}</dd>
+          <dd>{order.shipping === 0 ? "Free" : formatPrice(order.shipping)}</dd>
         </div>
         <div className="flex justify-between text-base font-semibold">
           <dt>Total</dt>
-          <dd>${orderTotal(order)}</dd>
+          <dd>{formatPrice(orderTotal(order))}</dd>
         </div>
       </dl>
     </div>

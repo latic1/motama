@@ -1,7 +1,10 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
 export const inputClass =
-  "h-11 w-full rounded-[2px] bg-white px-3 text-base ring-1 ring-black/15 outline-none ring-inset placeholder:text-black/35 focus-visible:ring-black";
+  "h-11 w-full rounded-[2px] bg-white px-3 text-base ring-1 ring-black/15 outline-none ring-inset placeholder:text-black/60 focus-visible:ring-black";
+
+export const textareaClass =
+  "w-full resize-y rounded-[2px] bg-white p-3 text-base ring-1 ring-black/15 outline-none ring-inset placeholder:text-black/60 focus-visible:ring-black";
 
 export function Field({
   label,

@@ -57,6 +57,11 @@ export function OurCollections() {
                 sizes="(min-width: 1440px) 676px, (min-width: 810px) 50vw, 100vw"
                 className={`object-cover ${c.focus} transition-transform duration-700 ease-out group-hover:scale-[1.03]`}
               />
+              {/* Soft white fade behind the title keeps it readable on any photo */}
+              <div
+                aria-hidden
+                className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/80 to-transparent"
+              />
               <h3 className="absolute top-5 left-6 text-2xl leading-[1.3] font-medium">
                 {c.title}
               </h3>
