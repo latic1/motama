@@ -3,7 +3,7 @@ import { CheckoutConfirmation } from "../../components/checkout/Checkout";
 import { SiteShell } from "../../components/SiteShell";
 
 export const metadata: Metadata = {
-  title: "Order confirmed - Motama",
+  title: "Order confirmed - Mottama",
   robots: { index: false },
 };
 

@@ -3,8 +3,8 @@ import { TheClothContent } from "../components/TheClothContent";
 import { SiteShell } from "../components/SiteShell";
 
 export const metadata: Metadata = {
-  title: "The cloth - Motama",
-  description: "How the handwoven cloth behind Motama is made.",
+  title: "The cloth - Mottama",
+  description: "How the handwoven cloth behind Mottama is made.",
 };
 
 export default function TheClothPage() {

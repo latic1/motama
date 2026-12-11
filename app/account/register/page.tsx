@@ -3,7 +3,7 @@ import { RegisterForm } from "../../components/account/AuthForms";
 import { SiteShell } from "../../components/SiteShell";
 
 export const metadata: Metadata = {
-  title: "Create account - Motama",
+  title: "Create account - Mottama",
   robots: { index: false },
 };
 

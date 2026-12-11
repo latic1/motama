@@ -14,7 +14,7 @@ export function ContactForm() {
     const d = new FormData(e.currentTarget);
     const s = (k: string) => String(d.get(k) ?? "").trim();
     const order = s("order");
-    const subject = order ? `Question about order ${order}` : "Question for Motama";
+    const subject = order ? `Question about order ${order}` : "Question for Mottama";
     const body = [
       s("message"),
       "",

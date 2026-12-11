@@ -3,7 +3,7 @@ import { CollectionPage } from "../components/CollectionPage";
 import { menProducts } from "../data/products";
 
 export const metadata: Metadata = {
-  title: "Men - Motama",
+  title: "Men - Mottama",
 };
 
 export default function MenPage() {

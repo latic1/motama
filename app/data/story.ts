@@ -2,7 +2,7 @@
 // Empty fields are hidden on the site, so fill them in as you confirm them.
 
 export const brand = {
-  name: "Motama",
+  name: "Mottama",
   nameOrigin: "Mɔtama",
   /** TODO: what Mɔtama means, e.g. "the weaver's cloth". Shown once filled in. */
   nameMeaning: "",

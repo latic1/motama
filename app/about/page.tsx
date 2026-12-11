@@ -3,7 +3,7 @@ import { OurStoryContent } from "../components/OurStoryContent";
 import { SiteShell } from "../components/SiteShell";
 
 export const metadata: Metadata = {
-  title: "Our story - Motama",
+  title: "Our story - Mottama",
   description: "Handwoven fashion from northern Ghana.",
 };
 

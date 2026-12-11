@@ -34,7 +34,8 @@ export function CurrencySwitcher() {
   }, [open]);
 
   return (
-    <div ref={ref} className="relative">
+    // Phones get the choice in the menu instead: the header has no room for it.
+    <div ref={ref} className="relative hidden md:block">
       <button
         ref={button}
         type="button"
@@ -99,5 +100,34 @@ export function CurrencySwitcher() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+/** The same choice as a row of buttons, for the phone menu (no room in the header). */
+export function CurrencyChips() {
+  const code = useCurrency();
+  return (
+    <fieldset className="flex flex-col gap-2.5">
+      <legend className="pb-2.5 text-xl leading-[1.4]">Currency</legend>
+      <div className="flex flex-wrap gap-2">
+        {currencies.map((c) => (
+          <label
+            key={c.code}
+            className="cursor-pointer rounded-full px-4 py-2 text-sm ring-1 ring-black/15 ring-inset has-[:checked]:bg-black has-[:checked]:text-white has-[:checked]:ring-black has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-black"
+          >
+            <input
+              type="radio"
+              name="currency-menu"
+              value={c.code}
+              checked={c.code === code}
+              onChange={() => setCurrency(c.code)}
+              className="sr-only"
+            />
+            <span aria-hidden>{c.symbol}</span>
+            <span className="sr-only">{c.name}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

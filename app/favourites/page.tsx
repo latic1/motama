@@ -3,7 +3,7 @@ import { FavouritesList } from "../components/FavouritesList";
 import { SiteShell } from "../components/SiteShell";
 
 export const metadata: Metadata = {
-  title: "Favourites - Motama",
+  title: "Favourites - Mottama",
 };
 
 export default function FavouritesPage() {

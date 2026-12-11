@@ -319,7 +319,7 @@ export const sharedFaqs: Faq[] = [
   },
   {
     q: "Can I return it if it doesn't fit?",
-    a: "Yes. You have 60 days to return unworn items with their tags attached, and returns are free for Motama Members.",
+    a: "Yes. You have 60 days to return unworn items with their tags attached, and returns are free for Mottama Members.",
   },
   {
     q: "I'm between two sizes. Which should I choose?",

@@ -35,9 +35,9 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { slug } = await props.params;
   const product = getProduct(slug);
-  if (!product) return { title: "Motama" };
+  if (!product) return { title: "Mottama" };
 
-  const title = `${product.name} - Motama`;
+  const title = `${product.name} - Mottama`;
   const details = getDetails(slug);
   const description = details?.description
     ? firstSentence(details.description)
@@ -72,7 +72,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         images={images}
         pairings={getCompleteTheLook(slug)}
         details={{
-          category: details?.category ?? "Motama",
+          category: details?.category ?? "Mottama",
           sizes: sizesFor(slug),
           chart: chartFor(slug),
           demoCredit: details?.demoCredit,

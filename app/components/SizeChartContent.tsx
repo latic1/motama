@@ -85,7 +85,7 @@ export function SizeChartContent() {
             <p>
               Looking for the perfect fit? If you&apos;re between sizes or simply want a
               piece that&apos;s truly yours, we can make it to your exact measurements,
-              with the same care and attention as every Motama garment.
+              with the same care and attention as every Mottama garment.
             </p>
             <p className="italic">
               Made-to-measure pieces can take up to two weeks, depending on the item.

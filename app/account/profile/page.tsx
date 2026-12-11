@@ -3,7 +3,7 @@ import { AccountProfile } from "../../components/account/AccountPages";
 import { SiteShell } from "../../components/SiteShell";
 
 export const metadata: Metadata = {
-  title: "Profile - Motama",
+  title: "Profile - Mottama",
   robots: { index: false },
 };
 

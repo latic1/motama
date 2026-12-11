@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { InfoPageLayout } from "../components/InfoPageLayout";
 
 export const metadata: Metadata = {
-  title: "Shipping - Motama",
+  title: "Shipping - Mottama",
 };
 
 export default function ShippingPage() {

@@ -1,6 +1,6 @@
-# Motama
+# Mottama
 
-Online shop for Motama: clothing made from cloth handwoven by women in northern Ghana.
+Online shop for Mottama: clothing made from cloth handwoven by women in northern Ghana.
 
 Built with Next.js 16 (App Router, Turbopack) and Tailwind CSS v4.
 

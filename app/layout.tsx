@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   // Public address, used to build full links for social preview images.
   // TODO: change to the shop's real domain before launch, or previews will point here.
   metadataBase: new URL("https://motama.vercel.app"),
-  title: "Motama - Online Shopping",
+  title: "Mottama - Online Shopping",
   description: "Fashion made from cloth handwoven by women in northern Ghana.",
 };
 
