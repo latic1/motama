@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { TransactionRollbackError } from "drizzle-orm/errors";
 import { connection } from "next/server";
-import { db } from "../../../db";
+import { getDb } from "../../../db";
 
 /**
  * Checks the site can reach the database: a read, plus a write that is rolled
@@ -13,7 +13,7 @@ export async function GET() {
   await connection();
   const started = Date.now();
   try {
-    await db.transaction(async (tx) => {
+    await getDb().transaction(async (tx) => {
       await tx.execute(sql`create temporary table health_check (n int) on commit drop`);
       await tx.execute(sql`insert into health_check (n) values (1)`);
       const { rows } = await tx.execute<{ n: number }>(sql`select n from health_check`);

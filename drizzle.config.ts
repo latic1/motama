@@ -13,5 +13,6 @@ export default defineConfig({
   schema: "./app/db/schema.ts",
   out: "./drizzle",
   dialect: "postgresql",
+  casing: "snake_case",
   dbCredentials: { url },
 });
