@@ -9,9 +9,8 @@ import { PackageIcon, ShieldCheckIcon } from "./icons";
 import { PaymentBadges } from "./PaymentBadges";
 import { MAX_QTY, shop } from "./shop-store";
 import { SizeChartModal } from "./SizeChartModal";
-import { formatPrice } from "../lib/format";
+import { Price } from "./Price";
 
-const price = formatPrice;
 
 export function ProductDetail({
   product,
@@ -88,9 +87,9 @@ export function ProductDetail({
           </div>
           <div className="flex flex-col gap-2">
             <div className="flex gap-5 text-2xl leading-[1.4] font-semibold">
-              <span className="text-sale">{price(product.price)}</span>
+              <span className="text-sale"><Price amount={product.price} /></span>
               {product.compareAt && (
-                <s className="text-muted">{price(product.compareAt)}</s>
+                <s className="text-muted"><Price amount={product.compareAt} /></s>
               )}
             </div>
             <p className="text-base leading-[1.4] font-medium text-stock">In stock</p>
@@ -320,8 +319,8 @@ function CompleteTheLook({ products }: { products: Product[] }) {
                   {p.name}
                 </span>
                 <span className="flex gap-1.5 text-sm">
-                  {p.compareAt && <s className="text-muted">{price(p.compareAt)}</s>}
-                  <span className="font-semibold text-sale">{price(p.price)}</span>
+                  {p.compareAt && <s className="text-muted"><Price amount={p.compareAt} /></s>}
+                  <span className="font-semibold text-sale"><Price amount={p.price} /></span>
                 </span>
               </div>
               <span aria-hidden className="text-lg transition-transform group-hover:translate-x-1">

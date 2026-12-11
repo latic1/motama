@@ -9,7 +9,7 @@ import {
   PackageIcon,
   ShieldCheckIcon,
 } from "./icons";
-import { formatPrice } from "../lib/format";
+import { Price } from "./Price";
 
 export function Hero() {
   return (
@@ -90,7 +90,6 @@ export function Breadcrumb({
   );
 }
 
-const price = formatPrice;
 
 /** Card widths in the plain product grid: 4 across from 1440px, 3 from 810px, 1 below. */
 const GRID_SIZES = "(min-width: 1440px) 334px, (min-width: 810px) 33vw, 100vw";
@@ -125,9 +124,9 @@ export function ProductCard({
         </p>
         <div className="flex gap-1 text-base leading-[1.4]">
           {product.compareAt && (
-            <s className="text-muted">{price(product.compareAt)}</s>
+            <s className="text-muted"><Price amount={product.compareAt} /></s>
           )}
-          <span className="font-semibold text-sale">{price(product.price)}</span>
+          <span className="font-semibold text-sale"><Price amount={product.price} /></span>
         </div>
       </Link>
       <FavouriteButton

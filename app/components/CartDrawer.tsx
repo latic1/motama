@@ -7,7 +7,7 @@ import { useRef } from "react";
 import { getProduct, productImage } from "../data/products";
 import { CloseIcon } from "./icons";
 import { MAX_QTY, shop, useShop } from "./shop-store";
-import { formatPrice } from "../lib/format";
+import { Price } from "./Price";
 import { useFocusTrap } from "../lib/useFocusTrap";
 
 export function CartDrawer() {
@@ -20,7 +20,7 @@ export function CartDrawer() {
     return product ? [{ item, product }] : [];
   });
   const count = lines.reduce((n, l) => n + l.item.qty, 0);
-  const subtotal = lines.reduce((n, l) => n + l.item.qty * l.product.price, 0);
+  const subtotal: [number, number][] = lines.map((l) => [l.product.price, l.item.qty]);
 
   return (
     <AnimatePresence>
@@ -108,7 +108,7 @@ export function CartDrawer() {
                             {product.name}
                           </Link>
                           <span className="text-sm font-semibold text-sale">
-                            {formatPrice(product.price * item.qty)}
+                            <Price amount={product.price} qty={item.qty} />
                           </span>
                         </div>
                         <p className="text-xs text-muted">
@@ -156,7 +156,7 @@ export function CartDrawer() {
             <footer className="flex flex-col gap-6 px-6 pt-6 pb-6">
               <div className="flex items-center justify-between">
                 <span className="text-lg leading-[1.2] font-semibold">Subtotal</span>
-                <span className="text-base font-bold">{formatPrice(subtotal)}</span>
+                <span className="text-base font-bold"><Price items={subtotal} /></span>
               </div>
               {lines.length > 0 ? (
                 <Link

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "./account/account-store";
+import { CurrencySwitcher } from "./CurrencySwitcher";
 import { CartIcon, HeartIcon, SearchIcon, UserIcon } from "./icons";
 import { Logo } from "./Logo";
 import { shop, useShop } from "./shop-store";
@@ -146,6 +147,7 @@ export function Header() {
         </div>
 
         <div className="flex items-center md:gap-2.5">
+          <CurrencySwitcher />
           <button
             type="button"
             aria-label="Search"

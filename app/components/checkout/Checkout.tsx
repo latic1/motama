@@ -18,13 +18,14 @@ import { DemoNotice, Field, PrimaryButton } from "../account/fields";
 import { OrderLines } from "../account/OrderParts";
 import { PageBanner } from "../sections";
 import { shop, useShop } from "../shop-store";
-import { formatPrice } from "../../lib/format";
+import { Price } from "../Price";
 
-// Matches the sample shipping policy: standard is free over $50.
-const FREE_SHIPPING_FROM = 50;
+// SAMPLE delivery prices in cedis (about the old $50 / $5 / $12). Change
+// them, and the shipping policy, once delivery is decided.
+const FREE_SHIPPING_FROM = 750;
 const deliveryOptions = [
-  { id: "standard", label: "Standard delivery", detail: "Within 3 working days", price: (sub: number) => (sub >= FREE_SHIPPING_FROM ? 0 : 5) },
-  { id: "express", label: "Express delivery", detail: "Next working day", price: () => 12 },
+  { id: "standard", label: "Standard delivery", detail: "Within 3 working days", price: (sub: number) => (sub >= FREE_SHIPPING_FROM ? 0 : 80) },
+  { id: "express", label: "Express delivery", detail: "Next working day", price: () => 180 },
 ] as const;
 
 const paymentOptions = [
@@ -104,7 +105,7 @@ export function Checkout() {
   const [payment, setPayment] = useState<(typeof paymentOptions)[number]["id"]>("momo");
 
   const shipping = deliveryOptions.find((d) => d.id === delivery)!.price(subtotal);
-  const total = subtotal + shipping;
+  const totalLines: [number, number][] = [...lines.map((l): [number, number] => [l.product.price, l.item.qty]), [shipping, 1]];
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -245,14 +246,14 @@ export function Checkout() {
                       onChange={() => setDelivery(o.id)}
                       label={o.label}
                       detail={o.detail}
-                      right={price === 0 ? "Free" : formatPrice(price)}
+                      right={price === 0 ? "Free" : <Price amount={price} />}
                     />
                   );
                 })}
               </div>
               {subtotal < FREE_SHIPPING_FROM && (
                 <p className="text-sm text-muted">
-                  Spend {formatPrice(FREE_SHIPPING_FROM - subtotal)} more for free standard delivery.
+                  Spend <Price amount={FREE_SHIPPING_FROM - subtotal} /> more for free standard delivery.
                 </p>
               )}
             </Step>
@@ -277,7 +278,7 @@ export function Checkout() {
             </Step>
 
             <PrimaryButton type="submit" className="h-12 w-full text-base md:w-auto md:self-start md:px-12">
-              Place order · {formatPrice(total)}
+              Place order · <Price items={totalLines} />
             </PrimaryButton>
           </div>
 
@@ -297,22 +298,22 @@ export function Checkout() {
                     <span className="text-muted">Size {item.size}</span>
                     {item.note && <span className="text-xs text-muted italic">Note: {item.note}</span>}
                   </div>
-                  <span className="text-sm font-medium">{formatPrice(product.price * item.qty)}</span>
+                  <span className="text-sm font-medium"><Price amount={product.price} qty={item.qty} /></span>
                 </li>
               ))}
             </ul>
             <dl className="flex flex-col gap-2 border-t border-black/10 pt-4 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted">Subtotal</dt>
-                <dd>{formatPrice(subtotal)}</dd>
+                <dd><Price items={totalLines.slice(0, -1)} /></dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted">Delivery</dt>
-                <dd>{shipping === 0 ? "Free" : formatPrice(shipping)}</dd>
+                <dd>{shipping === 0 ? "Free" : <Price amount={shipping} />}</dd>
               </div>
               <div className="flex justify-between border-t border-black/10 pt-3 text-base font-semibold">
                 <dt>Total</dt>
-                <dd>{formatPrice(total)}</dd>
+                <dd><Price items={totalLines} /></dd>
               </div>
             </dl>
             <Link href="/all-products" className="text-sm underline underline-offset-4">

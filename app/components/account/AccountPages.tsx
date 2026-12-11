@@ -7,14 +7,14 @@ import {
   accounts,
   formatAddress,
   formatDate,
-  orderTotal,
+  orderLines,
   type Account,
   type Address,
 } from "./account-store";
 import { AccountShell } from "./AccountShell";
 import { Field, PrimaryButton, REGIONS, SecondaryButton, SelectField } from "./fields";
 import { OrderLines, OrderThumbs, SampleBadge, StatusBadge } from "./OrderParts";
-import { formatPrice } from "../../lib/format";
+import { Price } from "../Price";
 
 function Card({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -63,7 +63,7 @@ function Overview({ account }: { account: Account }) {
                   {latest.sample && <SampleBadge />}
                 </span>
                 <span className="text-muted">
-                  {formatDate(latest.date)} · {formatPrice(orderTotal(latest))}
+                  {formatDate(latest.date)} · <Price items={orderLines(latest)} />
                 </span>
               </div>
               <OrderThumbs order={latest} />
@@ -136,8 +136,8 @@ export function AccountOrders() {
                             {order.sample && <SampleBadge />}
                           </span>
                           <span className="text-sm text-muted">
-                            {formatDate(order.date)} · {order.items.reduce((n, i) => n + i.qty, 0)} items · $
-                            {orderTotal(order)}
+                            {formatDate(order.date)} · {order.items.reduce((n, i) => n + i.qty, 0)} items ·{" "}
+                            <Price items={orderLines(order)} />
                           </span>
                         </div>
                         <div className="flex items-center gap-4">

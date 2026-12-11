@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { allProducts, getDetails } from "../data/products";
 import { shop, useShop } from "./shop-store";
-import { formatPrice } from "../lib/format";
+import { Price } from "./Price";
 import { useFocusTrap } from "../lib/useFocusTrap";
 
 export function SearchOverlay() {
@@ -79,9 +79,9 @@ function SearchDialog() {
                 >
                   <span className="text-sm leading-[1.4] font-medium">{p.name}</span>
                   <span className="text-xs leading-[1.4] font-medium text-black/60">
-                    {formatPrice(p.price)}
+                    <Price amount={p.price} />
                     {p.compareAt && (
-                      <s className="ml-1.5 font-normal">{formatPrice(p.compareAt)}</s>
+                      <s className="ml-1.5 font-normal"><Price amount={p.compareAt} /></s>
                     )}
                   </span>
                 </Link>

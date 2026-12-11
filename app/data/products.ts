@@ -111,11 +111,21 @@ const catalog = {
 
 type Slug = keyof typeof catalog;
 
+// SAMPLE prices: the template's catalogue is priced in US dollars and the
+// Kilentar demo in pounds. Prices are kept in Ghana cedis (shown in other
+// currencies by lib/currency), so convert them once here, rounded to GH₵10.
+// Real products get their cedi prices from the admin.
+const inCedis = (rate: number) => (p: Omit<Product, "slug"> & { slug: string }): Product => ({
+  ...p,
+  price: Math.round((p.price * rate) / 10) * 10,
+  compareAt: p.compareAt && Math.round((p.compareAt * rate) / 10) * 10,
+});
+
 const pick = (slugs: Slug[]): Product[] =>
-  slugs.map((slug) => ({ slug, ...catalog[slug] }));
+  slugs.map((slug) => inCedis(15)({ slug, ...catalog[slug] }));
 
 export const allProducts = [
-  ...demoProducts, // DEMO (Kilentar)
+  ...demoProducts.map(inCedis(19.6)), // DEMO (Kilentar)
   ...pick([
     "young-woman-colorful-jacket",
     "young-man-vibrant-jacket",
@@ -305,7 +315,7 @@ export function getCompleteTheLook(slug: string): Product[] {
 }
 
 export const homeProducts = [
-  ...demoProducts, // DEMO (Kilentar)
+  ...demoProducts.map(inCedis(19.6)), // DEMO (Kilentar)
   ...pick([
     "young-woman-colorful-jacket",
     "young-man-vibrant-jacket",
@@ -331,7 +341,7 @@ export const homeProducts = [
 ];
 
 export const womenProducts = [
-  ...demoProducts, // DEMO (Kilentar)
+  ...demoProducts.map(inCedis(19.6)), // DEMO (Kilentar)
   ...pick([
     "woman-sophisticated-outfit",
     "minimalist-fashion-models",

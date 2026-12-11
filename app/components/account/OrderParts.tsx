@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getProduct, productImage } from "../../data/products";
-import { orderTotal, type Order, type OrderStatus } from "./account-store";
-import { formatPrice } from "../../lib/format";
+import { orderLines, type Order, type OrderStatus } from "./account-store";
+import { Price } from "../Price";
 
 const statusStyle: Record<OrderStatus, string> = {
   Processing: "bg-ribbon/40 text-black",
@@ -42,7 +42,6 @@ export function OrderThumbs({ order }: { order: Order }) {
 }
 
 export function OrderLines({ order }: { order: Order }) {
-  const subtotal = orderTotal(order) - order.shipping;
   return (
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col divide-y divide-surface">
@@ -62,7 +61,7 @@ export function OrderLines({ order }: { order: Order }) {
                 </span>
                 {item.note && <span className="text-xs text-muted italic">Note: {item.note}</span>}
               </div>
-              <span className="text-sm font-medium">{formatPrice(item.price * item.qty)}</span>
+              <span className="text-sm font-medium"><Price amount={item.price} qty={item.qty} /></span>
             </li>
           );
         })}
@@ -70,15 +69,15 @@ export function OrderLines({ order }: { order: Order }) {
       <dl className="flex flex-col gap-1.5 border-t border-surface pt-4 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted">Subtotal</dt>
-          <dd>{formatPrice(subtotal)}</dd>
+          <dd><Price items={orderLines(order, false)} /></dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-muted">Shipping</dt>
-          <dd>{order.shipping === 0 ? "Free" : formatPrice(order.shipping)}</dd>
+          <dd>{order.shipping === 0 ? "Free" : <Price amount={order.shipping} />}</dd>
         </div>
         <div className="flex justify-between text-base font-semibold">
           <dt>Total</dt>
-          <dd>{formatPrice(orderTotal(order))}</dd>
+          <dd><Price items={orderLines(order)} /></dd>
         </div>
       </dl>
     </div>
