@@ -409,12 +409,15 @@ export function SaveBar({
   extra,
 }: {
   dirty: boolean;
-  onSave: () => void;
+  /** May return a promise; an error message (string) is shown instead of "Saved". */
+  onSave: () => void | string | Promise<void | string>;
   onDiscard?: () => void;
   saveLabel?: string;
   extra?: ReactNode;
 }) {
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
     if (!saved) return;
     const t = setTimeout(() => setSaved(false), 2500);
@@ -424,7 +427,17 @@ export function SaveBar({
     <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-6 border-t border-black/10 bg-white/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8 lg:bottom-0">
       <div className="flex items-center justify-end gap-2">
         <p aria-live="polite" className="mr-auto text-sm text-muted">
-          {saved ? "Saved" : dirty ? "Unsaved changes" : ""}
+          {busy ? (
+            "Saving…"
+          ) : error ? (
+            <span className="text-sale">{error}</span>
+          ) : saved ? (
+            "Saved"
+          ) : dirty ? (
+            "Unsaved changes"
+          ) : (
+            ""
+          )}
         </p>
         {extra}
         {onDiscard && dirty && (
@@ -435,10 +448,19 @@ export function SaveBar({
         <button
           type="button"
           className={btn.primary}
-          disabled={!dirty}
-          onClick={() => {
-            onSave();
-            setSaved(true);
+          disabled={!dirty || busy}
+          onClick={async () => {
+            setBusy(true);
+            setError("");
+            try {
+              const problem = await onSave();
+              if (typeof problem === "string") setError(problem);
+              else setSaved(true);
+            } catch {
+              setError("Couldn't save just now. Try again in a moment.");
+            } finally {
+              setBusy(false);
+            }
           }}
         >
           {saveLabel}

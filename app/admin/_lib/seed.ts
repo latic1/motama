@@ -53,8 +53,8 @@ const shopProducts = allProducts.filter((p) => !p.slug.startsWith("kilentar-"));
 const menSlugs = new Set(menProducts.map((p) => p.slug));
 const womenSlugs = new Set(womenProducts.map((p) => p.slug));
 
-/** The current US$ prices turned into rounded cedi prices for the preview. */
-const toCedis = (usd: number) => Math.round((usd * 15) / 10) * 10;
+/** The shop's sample prices are already in cedis. */
+const toCedis = (cedis: number) => cedis;
 
 const products: AdminProduct[] = shopProducts.map((p, i) => {
   const details = getDetails(p.slug);

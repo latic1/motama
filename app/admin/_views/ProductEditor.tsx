@@ -25,7 +25,8 @@ import {
 } from "../_components/ui";
 import { convert, money } from "../_lib/format";
 import { TODAY } from "../_lib/seed";
-import { admin, newId, useAdmin } from "../_lib/store";
+import { getPhotoUploadLink, saveProduct } from "../_lib/catalog-actions";
+import { useAdmin } from "../_lib/store";
 import type { AdminProduct } from "../_lib/types";
 
 const MEN_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
@@ -112,24 +113,40 @@ function Editor({ source }: { source: AdminProduct | null }) {
     p.status === "live" && p.sizes.length === 0 && "Choose at least one size before putting it on the shop.",
   ].filter(Boolean) as string[];
 
-  const save = () => {
+  const save = async () => {
     if (problems.length) return;
     const slug = p.slug || slugify(p.name);
-    const saved = { ...p, slug, updatedAt: new Date().toISOString() };
-    if (isNew) {
-      const id = newId("p");
-      admin.update((s) => ({ ...s, products: [{ ...saved, id }, ...s.products] }));
-      router.replace(`/admin/products/${id}`);
-    } else {
-      admin.update((s) => ({ ...s, products: s.products.map((x) => (x.id === p.id ? saved : x)) }));
-    }
+    const result = await saveProduct({ ...p, slug });
+    if (!result.ok) return result.error;
+    if (isNew) router.replace(`/admin/products/${result.id}`);
   };
 
-  const addPhotos = (e: ChangeEvent<HTMLInputElement>) => {
+  // Each photo goes straight from this device to photo storage (Cloudflare R2).
+  const [uploading, setUploading] = useState(0);
+  const [photoError, setPhotoError] = useState("");
+  const addPhotos = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];
-    // Preview only: the real upload (to Cloudflare R2) replaces these links.
-    set("photos", [...p.photos, ...files.map((f) => ({ src: URL.createObjectURL(f), alt: p.name }))]);
     e.target.value = "";
+    setPhotoError("");
+    setUploading((n) => n + files.length);
+    const added: AdminProduct["photos"] = [];
+    for (const file of files) {
+      try {
+        const link = await getPhotoUploadLink(file.type, file.size);
+        if (!link.ok) {
+          setPhotoError(`${file.name}: ${link.error}`);
+          continue;
+        }
+        const put = await fetch(link.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+        if (!put.ok) throw new Error(String(put.status));
+        added.push({ src: link.url, alt: p.name });
+      } catch {
+        setPhotoError(`${file.name}: couldn't upload. Check your connection and try again.`);
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+    if (added.length) setDraft((d) => ({ ...d, photos: [...d.photos, ...added] }));
   };
   const movePhoto = (i: number, by: number) => {
     const next = [...p.photos];
@@ -209,14 +226,19 @@ function Editor({ source }: { source: AdminProduct | null }) {
                 ))}
               </ul>
             )}
-            <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" onChange={addPhotos} tabIndex={-1} />
+            {photoError && (
+              <p role="alert" className="text-[14px] text-sale">
+                {photoError}
+              </p>
+            )}
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple className="sr-only" onChange={addPhotos} tabIndex={-1} />
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
               className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[2px] border border-dashed border-black/25 px-4 py-5 text-center transition-colors hover:border-black"
             >
               <PhotoIcon className="size-6" />
-              <span className="text-[15px] font-medium">Add photos</span>
+              <span className="text-[15px] font-medium">{uploading ? `Uploading ${uploading}…` : "Add photos"}</span>
               <span className="text-[13px] text-muted">Take a photo or choose from your phone. Upright photos look best.</span>
             </button>
           </Card>
@@ -519,8 +541,9 @@ function Editor({ source }: { source: AdminProduct | null }) {
               <ConfirmButton
                 label="Archive product"
                 confirmLabel="Yes, archive it"
-                onConfirm={() => {
-                  admin.update((s) => ({ ...s, products: s.products.map((x) => (x.id === p.id ? { ...p, status: "archived" } : x)) }));
+                onConfirm={async () => {
+                  const result = await saveProduct({ ...p, status: "archived" });
+                  if (!result.ok) setPhotoError(result.error);
                 }}
               />
               <p className="text-[13px] text-muted">Hides it from the shop. Past orders still show it, and you can bring it back.</p>
