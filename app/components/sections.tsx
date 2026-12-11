@@ -12,13 +12,13 @@ import {
 } from "./icons";
 import { Price } from "./Price";
 
-export function Hero() {
+export function Hero({ image, alt }: { image: string; alt: string }) {
   return (
     <section className="flex w-full justify-center">
       <div className="relative h-[400px] w-full max-w-[1360px] overflow-hidden rounded-[2px] md:h-[600px]">
         <Image
-          src="/images/hero-striped-woven.webp"
-          alt="Three women in striped handwoven outfits standing on rocks in a desert at sunset"
+          src={image}
+          alt={alt}
           fill
           preload
           sizes="(min-width: 1440px) 1360px, 100vw"
@@ -167,10 +167,10 @@ export function ProductGrid({
   );
 }
 
-export function NewCollection() {
+export function NewCollection({ label }: { label: string }) {
   return (
     <section className="flex w-full flex-col">
-      <SectionTitle title="New collection" aside="SOON" />
+      <SectionTitle title="New collection" aside={label || undefined} />
       {/* Two across on phones, so the four photos don't make a 2,000px scroll */}
       <div className="grid grid-cols-2 md:flex md:flex-row">
         {[1, 2, 3, 4].map((n) => (
@@ -189,35 +189,19 @@ export function NewCollection() {
   );
 }
 
-const perks = [
-  {
-    icon: PackageIcon,
-    title: "Ship It Free",
-    body: "Free delivery on all qualifying orders, straight to your door.",
-  },
-  {
-    icon: MoneyIcon,
-    title: "Money-Back Guarantee",
-    body: "Return your item for a full refund if it doesn’t meet your expectations.",
-  },
-  {
-    icon: HeadsetIcon,
-    title: "24/7 Customer Support",
-    body: "Our team is available 24/7 to address your inquiries.",
-  },
-  {
-    icon: ShieldCheckIcon,
-    title: "Safe Checkout",
-    body: "Your payment details are always protected with advanced security.",
-  },
-];
+// The owner's four promises (Admin → Content → Home page) keep these icons in order.
+const PERK_ICONS = [PackageIcon, MoneyIcon, HeadsetIcon, ShieldCheckIcon];
 
-export function ShippingCards() {
+export function ShippingCards({ perks: list }: { perks: { title: string; body: string }[] }) {
+  const perks = list
+    .map((p, i) => ({ ...p, icon: PERK_ICONS[i % PERK_ICONS.length] }))
+    .filter((p) => p.title.trim() || p.body.trim());
+  if (perks.length === 0) return null;
   return (
     <section className="gutter w-full py-12">
       <div className="page-x grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4 xl:grid-rows-[repeat(2,min-content)]">
-        {perks.map(({ icon: Icon, title, body }) => (
-          <div key={title} className="flex flex-col gap-2.5 rounded-[2px] p-2">
+        {perks.map(({ icon: Icon, title, body }, i) => (
+          <div key={i} className="flex flex-col gap-2.5 rounded-[2px] p-2">
             <div className="flex size-10 items-center justify-center rounded-[2px] bg-surface p-2">
               <Icon className="size-6" />
             </div>

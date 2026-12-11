@@ -1,5 +1,8 @@
-// Shapes of everything the admin edits. They mirror the tables the real
-// database (Neon + Drizzle) will have, so the screens can switch over later.
+// Shapes of everything the admin edits. They mirror the database tables
+// (Neon + Drizzle). Content shapes are shared with the shop: see content-types.ts.
+
+import type { HomeContent, Policy, SiteContent, SiteInfo, StoryContent } from "../../lib/content-types";
+export type { ChartRow, Policy, PolicySection } from "../../lib/content-types";
 
 export type ProductStatus = "live" | "draft" | "archived";
 export type Gender = "women" | "men" | "unisex";
@@ -120,9 +123,9 @@ export type CurrencyCode = "GHS" | "USD" | "GBP" | "EUR";
 
 export type CurrencySetting = {
   code: Exclude<CurrencyCode, "GHS">;
-  /** Cedis per one unit, e.g. 1 US$ = GH₵ 15.40. */
+  /** Cedis per one unit, e.g. 1 US$ = GH₵ 15.40, as the owner set it. */
   rate: number;
-  /** When set, used instead of the daily rate. */
+  /** Not used yet: kept for a daily rate feed, where it would replace the day's rate. */
   override: number | null;
   roundTo: number;
 };
@@ -140,18 +143,6 @@ export type DeliveryZone = {
   dutiesPercent: number;
 };
 
-export type PolicySection = { heading: string; paragraphs: string[]; list: string[] };
-export type Policy = { slug: string; title: string; intro: string; sections: PolicySection[]; updatedAt: string };
-
-export type ChartRow = {
-  label: string;
-  uk: string;
-  us: string;
-  /** Inches; centimetres are worked out. */
-  bust: number;
-  waist: number;
-  hips: number;
-};
 
 export type NotificationEvent = "orderPlaced" | "paymentConfirmed" | "shipped" | "delivered" | "refunded" | "signInCode";
 export type Channel = "whatsapp" | "sms" | "email";
@@ -163,38 +154,15 @@ export type AdminState = {
   orders: Order[];
   customers: Customer[];
   policies: Policy[];
-  sizeCharts: { women: ChartRow[]; men: ChartRow[]; tips: { name: string; how: string }[] };
-  home: {
-    heroImage: string;
-    heroAlt: string;
-    sections: { id: string; label: string; visible: boolean }[];
-    newCollectionLabel: string;
-    perks: { title: string; body: string }[];
-  };
-  story: {
-    nameOrigin: string;
-    nameMeaning: string;
-    groupName: string;
-    groupLocation: string;
-    groupMembers: string;
-    groupSince: string;
-    founderName: string;
-    founderRole: string;
-    founderStory: string;
-    commitments: { title: string; body: string }[];
-  };
-  site: {
-    email: string;
-    phone: string;
-    whatsapp: string;
-    announcement: { on: boolean; text: string };
-    socials: Record<"facebook" | "instagram" | "tiktok" | "x" | "youtube", string>;
-  };
+  sizeCharts: SiteContent["sizeCharts"];
+  home: HomeContent;
+  story: StoryContent;
+  site: SiteInfo;
   settings: {
     currencies: CurrencySetting[];
     bufferPercent: number;
-    autoRates: boolean;
-    ratesUpdatedAt: string;
+    /** When the owner last saved the rates; null while they're the built-in samples. */
+    ratesUpdatedAt: string | null;
     zones: DeliveryZone[];
     payments: {
       provider: "paystack" | "hubtel" | null;

@@ -1,7 +1,11 @@
-import { sizeCharts, type ChartId } from "../data/size-chart";
+"use client";
 
+import type { ChartId } from "../lib/content-types";
+import { useSizeChart } from "./ShopContent";
+
+/** One of the owner's size charts (Admin → Content → Size charts). */
 export function SizeChartTable({ chart = "women" }: { chart?: ChartId }) {
-  const { rows, measures: groups } = sizeCharts[chart];
+  const { rows, measures: groups } = useSizeChart(chart);
   return (
     <div className="w-full overflow-x-auto rounded-[10px] ring-1 ring-surface">
       <table className="w-full min-w-[720px] border-collapse text-left text-sm">
@@ -31,8 +35,8 @@ export function SizeChartTable({ chart = "women" }: { chart?: ChartId }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={row.uk} className="border-b border-surface even:bg-surface">
+          {rows.map((row, i) => (
+            <tr key={i} className="border-b border-surface even:bg-surface">
               <th scope="row" className="px-4 py-3.5 font-normal uppercase">
                 {row.label}
               </th>

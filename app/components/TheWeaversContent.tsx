@@ -1,14 +1,17 @@
-import { commitments, weavingGroup } from "../data/story";
+import { getShopContent } from "../lib/content";
 import { NextPages, PhotoStatement, PhotoStrip, StoryHero, TextWithImage } from "./story";
 import { PageBanner } from "./sections";
 
-export function TheWeaversContent() {
+export async function TheWeaversContent() {
+  // From Admin → Content → Story pages; anything left empty is hidden.
+  const { story } = (await getShopContent()).content;
   const facts = [
-    { label: "Group", value: weavingGroup.name },
-    { label: "Where", value: weavingGroup.location },
-    { label: "Weavers", value: weavingGroup.members },
-    { label: "Working together since", value: weavingGroup.since },
+    { label: "Group", value: story.groupName },
+    { label: "Where", value: story.groupLocation },
+    { label: "Weavers", value: story.groupMembers },
+    { label: "Working together since", value: story.groupSince },
   ].filter((f) => f.value);
+  const commitments = story.commitments.filter((c) => c.title.trim() || c.body.trim());
 
   return (
     <>
@@ -44,6 +47,7 @@ export function TheWeaversContent() {
         </p>
       </TextWithImage>
 
+      {commitments.length > 0 && (
       <section className="gutter w-full py-12 md:py-20">
         <div className="page-x flex flex-col gap-10">
           <div className="flex flex-col gap-3">
@@ -54,8 +58,8 @@ export function TheWeaversContent() {
           </div>
           <ul className="grid gap-2 md:grid-cols-2">
             {commitments.map((c, i) => (
-              <li key={c.title} className="flex flex-col gap-3 rounded-[10px] bg-surface p-6 md:p-8">
-                <span className="text-sm text-muted">0{i + 1}</span>
+              <li key={i} className="flex flex-col gap-3 rounded-[10px] bg-surface p-6 md:p-8">
+                <span className="text-sm text-muted">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="text-xl font-medium">{c.title}</h3>
                 <p className="text-base leading-[1.6] text-black/75">{c.body}</p>
               </li>
@@ -63,6 +67,7 @@ export function TheWeaversContent() {
           </ul>
         </div>
       </section>
+      )}
 
       <PhotoStrip
         title="At the loom"

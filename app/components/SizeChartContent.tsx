@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { sizeCharts } from "../data/size-chart";
+import { getShopContent } from "../lib/content";
+import { chartView } from "../lib/content-types";
 import { PageBanner } from "./sections";
 import { SizeChartTable } from "./SizeChartTable";
 
@@ -25,13 +26,17 @@ const steps = [
   },
 ];
 
-export function SizeChartContent() {
+export async function SizeChartContent() {
+  // The owner's charts (Admin → Content → Size charts); an empty one is hidden.
+  const { content } = await getShopContent();
+  const sizeCharts = { women: chartView("women", content.sizeCharts.women), men: chartView("men", content.sizeCharts.men) };
+  const charts = (["women", "men"] as const).filter((id) => sizeCharts[id].rows.length > 0);
   return (
     <>
       <PageBanner title="Size chart" />
       <section className="gutter w-full pt-12">
         <div className="page-x flex flex-col gap-12">
-          {(["women", "men"] as const).map((id) => (
+          {charts.map((id) => (
             <div key={id} id={id} className="flex scroll-mt-28 flex-col gap-4">
               <h2 className="text-[28px] leading-[1.2]">{sizeCharts[id].title}</h2>
               <SizeChartTable chart={id} />
@@ -61,8 +66,8 @@ export function SizeChartContent() {
               <div key={id} className="flex flex-col gap-3">
                 <h3 className="text-sm tracking-[0.04em] text-black uppercase">{sizeCharts[id].title}</h3>
                 <dl className="flex flex-col gap-4">
-                  {sizeCharts[id].tips.map((t) => (
-                    <div key={t.name}>
+                  {sizeCharts[id].tips.map((t, i) => (
+                    <div key={i}>
                       <dt className="font-medium text-black">{t.name}</dt>
                       <dd>{t.how}</dd>
                     </div>

@@ -97,10 +97,10 @@ function Editor({ source }: { source: AdminProduct | null }) {
 
   const chartSizes =
     p.sizeChart === "women"
-      ? [...new Set(sizeCharts.women.map((r) => r.uk))]
+      ? [...new Set(sizeCharts.women.rows.map((r) => r.uk))]
       : p.sizeChart === "men"
-        ? sizeCharts.men.length
-          ? [...new Set(sizeCharts.men.map((r) => r.label))]
+        ? sizeCharts.men.rows.length
+          ? [...new Set(sizeCharts.men.rows.map((r) => r.uk || r.label).filter(Boolean))]
           : MEN_SIZES
         : ["One size"];
   const sizeOptions = [...new Set([...chartSizes, ...p.sizes])];
@@ -327,7 +327,7 @@ function Editor({ source }: { source: AdminProduct | null }) {
                 { value: "none", label: "No size chart (one size, accessories)" },
               ]}
               hint={
-                p.sizeChart === "men" && sizeCharts.men.length === 0 ? (
+                p.sizeChart === "men" && sizeCharts.men.rows.length === 0 ? (
                   <>
                     The men&apos;s chart is still empty. <Link href="/admin/content/size-charts" className="underline">Fill it in</Link>.
                   </>

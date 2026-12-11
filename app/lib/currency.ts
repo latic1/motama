@@ -1,11 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CEDIS_PER } from "./rates";
+import type { ShopRates } from "./content-types";
 
 // Prices are set and stored in Ghana cedis. Shoppers abroad can see them in
-// US$, £ or €, converted at the rate below plus a small buffer so a dip in the
-// cedi between viewing and paying doesn't cost the shop.
+// US$, £ or €, converted at the owner's rates plus a small safety margin, so a
+// dip in the cedi between viewing and paying doesn't cost the shop. The rates
+// come from Admin → Settings → Currencies (see useShopRates in ShopContent.tsx).
 
 export type Currency = "GHS" | "USD" | "GBP" | "EUR";
 
@@ -16,12 +17,13 @@ export const currencies: { code: Currency; symbol: string; name: string }[] = [
   { code: "EUR", symbol: "€", name: "Euro" },
 ];
 
-const BUFFER = 0.03;
-
-/** A cedi amount in the given currency. Foreign prices round up to a whole unit. */
-export function convert(cedis: number, to: Currency) {
+/** A cedi amount in the given currency, rounded up to the owner's step (US$1, £5…). */
+export function convert(cedis: number, to: Currency, rates: ShopRates) {
   if (to === "GHS") return cedis;
-  return Math.ceil((cedis / CEDIS_PER[to]) * (1 + BUFFER));
+  const raw = (cedis / rates.cedisPer[to]) * (1 + rates.bufferPercent / 100);
+  const step = rates.roundTo[to] || 1;
+  // The small allowance stops 12.0000001 from rounding up to 13.
+  return Math.ceil(raw / step - 1e-9) * step;
 }
 
 const formatters = new Map<string, Intl.NumberFormat>();

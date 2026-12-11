@@ -19,6 +19,7 @@ import {
 } from "../_components/ui";
 import { cedis, convert, CURRENCY_NAME, dateTime, money, SYMBOL } from "../_lib/format";
 import { GHANA_REGIONS } from "../_lib/seed";
+import { saveCurrencies } from "../_lib/content-actions";
 import { saveDeliveryZones } from "../_lib/sales-actions";
 import { admin, newId, useAdmin } from "../_lib/store";
 import type { AdminState, Channel, DeliveryZone, NotificationEvent } from "../_lib/types";
@@ -43,7 +44,7 @@ export function SettingsHub() {
       <PageHeader title="Settings" />
       <LinkList
         items={[
-          { href: "/admin/settings/currencies", title: "Currencies", hint: "Cedis, plus US$, £ and € from daily exchange rates" },
+          { href: "/admin/settings/currencies", title: "Currencies", hint: "Cedis, plus US$, £ and € at your exchange rates" },
           {
             href: "/admin/settings/delivery",
             title: "Delivery",
@@ -66,7 +67,22 @@ export function SettingsHub() {
 /* ---------- Currencies ---------- */
 
 export function CurrencySettings() {
-  const { draft: s, setDraft, bar } = useSettingsDraft();
+  // Saved in the database; the shop converts prices with them straight away.
+  const { settings } = useAdmin();
+  const { draft: s, setDraft, dirty, discard } = useDraft(settings);
+  const bar = (
+    <SaveBar
+      dirty={dirty}
+      onDiscard={discard}
+      onSave={async () => {
+        const result = await saveCurrencies({
+          currencies: s.currencies.map((c) => ({ code: c.code, rate: c.rate, roundTo: c.roundTo })),
+          bufferPercent: s.bufferPercent,
+        });
+        if (!result.ok) return result.error;
+      }}
+    />
+  );
   const [example, setExample] = useState<number | null>(1450);
   const setCur = (i: number, patch: Partial<S["currencies"][number]>) =>
     setDraft({ ...s, currencies: s.currencies.map((c, k) => (k === i ? { ...c, ...patch } : c)) });
@@ -78,7 +94,7 @@ export function CurrencySettings() {
         <Card title="Main currency">
           <p className="text-[15px]">
             You set every price in <strong className="font-semibold">Ghana cedis (GH₵)</strong>. Shoppers can switch to US$, £
-            or €, and see prices worked out from today&apos;s rate.
+            or €, and see prices worked out from your rates below.
           </p>
           <p className="text-[13px] text-muted">
             The currency they see first depends on where they are: Ghana → GH₵, United Kingdom → £, euro countries → €,
@@ -87,28 +103,24 @@ export function CurrencySettings() {
         </Card>
 
         <Card title="Exchange rates">
-          <Toggle
-            label="Update rates every day"
-            hint={`Last updated ${dateTime(s.ratesUpdatedAt)}. If the update fails, yesterday's rates are kept.`}
-            checked={s.autoRates}
-            onChange={(v) => setDraft({ ...s, autoRates: v })}
-          />
+          <p className="text-[14px] text-muted">
+            {s.ratesUpdatedAt ? `Last changed ${dateTime(s.ratesUpdatedAt)}.` : "These are sample rates: check them before launch."}{" "}
+            Rates don&apos;t update by themselves, so check them now and then against your bank or MoMo rate.
+          </p>
           <ul className="flex flex-col gap-3">
             {s.currencies.map((c, i) => (
               <li key={c.code} className="flex flex-col gap-3 rounded-[2px] bg-surface p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-[15px] font-semibold">{CURRENCY_NAME[c.code]}</span>
                   <span className="text-[14px] tabular-nums">
-                    {money(1, c.code)} = {cedis(c.override ?? c.rate)}
-                    {c.override !== null && <span className="text-muted"> (your rate)</span>}
+                    {money(1, c.code)} = {cedis(c.rate)}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <MoneyField
-                    label="Use my own rate"
-                    value={c.override}
-                    onChange={(v) => setCur(i, { override: v })}
-                    hint={`Today's rate: ${cedis(c.rate)}. Leave empty to use it.`}
+                    label={`Cedis for ${money(1, c.code)}`}
+                    value={c.rate}
+                    onChange={(v) => setCur(i, { rate: v ?? 0 })}
                   />
                   <Select
                     label="Round prices up to"

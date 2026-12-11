@@ -1,14 +1,16 @@
 "use client";
 
 import { useContext, useMemo, useSyncExternalStore } from "react";
+import { FOREIGN } from "../../lib/content-types";
 import { CatalogContext } from "./catalog-context";
 import { seed } from "./seed";
 import type { AdminState } from "./types";
 
-// Products, collections, orders, customers and delivery zones come from the
-// database (see catalog.ts and sales.ts) and are saved with server actions.
-// Everything else is still PREVIEW data kept in this browser (localStorage)
-// until its own tables are connected. Every screen reads through `useAdmin`.
+// Products, collections, orders, customers, delivery zones, content (policies,
+// size charts, home page, story, contact) and exchange rates come from the
+// database (catalog.ts, sales.ts, lib/content.ts) and are saved with server
+// actions. Payments, notifications and the owner's details are still PREVIEW
+// data kept in this browser (localStorage). Every screen reads through `useAdmin`.
 
 // Old spelling kept on purpose: renaming it would clear saved preview edits.
 const KEY = "motama-admin-preview";
@@ -61,15 +63,8 @@ if (typeof window !== "undefined") {
   });
 }
 
-/** Photos picked in this session are blob: links that die on reload, so they aren't saved. */
-const withoutBlobs = (s: AdminState): AdminState => ({
-  ...s,
-  products: s.products.map((p) => ({ ...p, photos: p.photos.filter((ph) => !ph.src.startsWith("blob:")) })),
-  home: { ...s.home, heroImage: s.home.heroImage.startsWith("blob:") ? SERVER.home.heroImage : s.home.heroImage },
-});
-
 function emit() {
-  const raw = JSON.stringify(withoutBlobs(state));
+  const raw = JSON.stringify(state);
   try {
     localStorage.setItem(KEY, raw);
     lastRaw = raw;
@@ -117,7 +112,19 @@ export function useAdmin(): AdminState {
             collections: catalog.collections,
             orders: catalog.orders,
             customers: catalog.customers,
-            settings: { ...local.settings, zones: catalog.zones },
+            ...catalog.content,
+            settings: {
+              ...local.settings,
+              zones: catalog.zones,
+              currencies: FOREIGN.map((code) => ({
+                code,
+                rate: catalog.rates.cedisPer[code],
+                override: null,
+                roundTo: catalog.rates.roundTo[code],
+              })),
+              bufferPercent: catalog.rates.bufferPercent,
+              ratesUpdatedAt: catalog.rates.updatedAt,
+            },
           }
         : local,
     [local, catalog],
