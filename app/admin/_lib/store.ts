@@ -5,10 +5,10 @@ import { CatalogContext } from "./catalog-context";
 import { seed } from "./seed";
 import type { AdminState } from "./types";
 
-// Products and collections come from the database (see catalog.ts and
-// catalog-actions.ts) and are saved with server actions. Everything else is
-// still PREVIEW data kept in this browser (localStorage) until its own tables
-// are connected. Every screen reads through `useAdmin`.
+// Products, collections, orders, customers and delivery zones come from the
+// database (see catalog.ts and sales.ts) and are saved with server actions.
+// Everything else is still PREVIEW data kept in this browser (localStorage)
+// until its own tables are connected. Every screen reads through `useAdmin`.
 
 // Old spelling kept on purpose: renaming it would clear saved preview edits.
 const KEY = "motama-admin-preview";
@@ -107,9 +107,19 @@ const getSnapshot = () => {
 export function useAdmin(): AdminState {
   const local = useSyncExternalStore(subscribe, getSnapshot, () => SERVER);
   const catalog = useContext(CatalogContext);
-  // The database's products and collections replace the preview ones.
+  // The database's records replace the preview ones.
   return useMemo(
-    () => (catalog ? { ...local, products: catalog.products, collections: catalog.collections } : local),
+    () =>
+      catalog
+        ? {
+            ...local,
+            products: catalog.products,
+            collections: catalog.collections,
+            orders: catalog.orders,
+            customers: catalog.customers,
+            settings: { ...local.settings, zones: catalog.zones },
+          }
+        : local,
     [local, catalog],
   );
 }

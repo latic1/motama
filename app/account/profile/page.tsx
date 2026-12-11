@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { AccountProfile } from "../../components/account/AccountPages";
+import { Suspense } from "react";
+import { AccountLoading } from "../../components/account/AccountShell";
+import { ProfileRoute } from "../../components/account/AccountRoutes";
 import { SiteShell } from "../../components/SiteShell";
 
 export const metadata: Metadata = {
@@ -10,7 +12,9 @@ export const metadata: Metadata = {
 export default function AccountProfilePage() {
   return (
     <SiteShell perks={false}>
-      <AccountProfile />
+      <Suspense fallback={<AccountLoading />}>
+        <ProfileRoute />
+      </Suspense>
     </SiteShell>
   );
 }

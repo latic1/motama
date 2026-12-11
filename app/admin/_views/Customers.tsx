@@ -20,7 +20,8 @@ import {
   useDraft,
 } from "../_components/ui";
 import { cedis, CURRENCY_NAME, longDate, orderTotal, phoneDigits } from "../_lib/format";
-import { admin, useAdmin } from "../_lib/store";
+import { deleteCustomer, saveCustomer } from "../_lib/sales-actions";
+import { useAdmin } from "../_lib/store";
 import type { Customer } from "../_lib/types";
 import { OrderLine } from "./Dashboard";
 
@@ -136,6 +137,7 @@ function CustomerDetail({ source }: { source: Customer }) {
   const mine = orders.filter((o) => o.customerId === c.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const spent = mine.filter((o) => !o.cancelled).reduce((n, o) => n + orderTotal(o) - o.payment.refunded, 0);
   const [tag, setTag] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   return (
     <>
@@ -241,29 +243,34 @@ function CustomerDetail({ source }: { source: Customer }) {
           </Card>
           <Card title="Delete customer">
             <p className="text-[13px] text-muted">
-              Do this when a customer asks you to remove their data. Their past orders stay, without their name and contact details.
+              Do this when a customer asks you to remove their data. Their account and saved addresses are deleted; their past
+              orders stay, without their name, phone and street address.
             </p>
             <ConfirmButton
               label="Delete customer"
               confirmLabel="Yes, delete their data"
-              onConfirm={() => {
-                admin.update((s) => ({
-                  ...s,
-                  customers: s.customers.filter((x) => x.id !== c.id),
-                  orders: s.orders.map((o) =>
-                    o.customerId === c.id ? { ...o, customerId: "", address: { ...o.address, name: "Deleted customer", phone: "", line1: "", gps: "", landmark: "" } } : o,
-                  ),
-                }));
-                router.push("/admin/customers");
+              onConfirm={async () => {
+                setDeleteError(null);
+                const result = await deleteCustomer(c.id);
+                if (result.ok) router.push("/admin/customers");
+                else setDeleteError(result.error);
               }}
             />
+            {deleteError && (
+              <p role="alert" className="text-[14px] text-sale">
+                {deleteError}
+              </p>
+            )}
           </Card>
         </div>
       </div>
       <SaveBar
         dirty={dirty}
         onDiscard={discard}
-        onSave={() => admin.update((s) => ({ ...s, customers: s.customers.map((x) => (x.id === c.id ? c : x)) }))}
+        onSave={async () => {
+          const result = await saveCustomer(c.id, { notes: c.notes, tags: c.tags });
+          if (!result.ok) return result.error;
+        }}
       />
     </>
   );

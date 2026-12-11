@@ -6,15 +6,16 @@ import { CloseIcon, PlusIcon } from "../_components/icons";
 import { btn, Card, MoneyField, PageHeader, SaveBar, Select, TextField } from "../_components/ui";
 import { cedis } from "../_lib/format";
 import { GHANA_REGIONS } from "../_lib/seed";
-import { admin, newId, useAdmin } from "../_lib/store";
-import type { Customer, Order, OrderItem } from "../_lib/types";
+import { recordOrder, type RecordOrderInput } from "../_lib/sales-actions";
+import { useAdmin } from "../_lib/store";
+import type { Order, OrderItem } from "../_lib/types";
 
 type Line = { productId: string; size: string; qty: number };
 
 /** For sales made on WhatsApp, Instagram, at a market or by phone. */
 export function NewOrder() {
   const router = useRouter();
-  const { products, customers, settings, orders } = useAdmin();
+  const { products, customers, settings } = useAdmin();
   const forSale = products.filter((p) => p.status !== "archived");
 
   const [source, setSource] = useState<Order["source"]>("whatsapp");
@@ -25,7 +26,7 @@ export function NewOrder() {
   const [delivery, setDelivery] = useState<number | null>(0);
   const [addr, setAddr] = useState({ line1: "", city: "", region: "Northern", gps: "", landmark: "" });
   const [paid, setPaid] = useState<"paid" | "awaiting">("awaiting");
-  const [method, setMethod] = useState<Order["payment"]["method"]>("momo-manual");
+  const [method, setMethod] = useState<RecordOrderInput["method"]>("momo-manual");
   const [reference, setReference] = useState("");
 
   const items: OrderItem[] = lines.flatMap((l) => {
@@ -44,62 +45,23 @@ export function NewOrder() {
     setDelivery(z ? (z.freeOver !== null && subtotal >= z.freeOver ? 0 : z.price) : 0);
   };
 
-  const create = () => {
+  // Saved in the database: the customer (if new), the order, and the stock it uses.
+  const create = async () => {
     if (!ready) return;
-    const at = new Date().toISOString();
-    let cust = existing;
-    const newCustomers: Customer[] = [];
-    if (!cust) {
-      cust = {
-        id: newId("u"),
-        name: fresh.name.trim(),
-        whatsapp: fresh.whatsapp.trim(),
-        email: fresh.email.trim(),
-        country: fresh.country,
-        joinedAt: at,
-        promoOptIn: { on: false, at: null },
-        tags: [],
-        notes: "",
-        currency: "GHS",
-      };
-      newCustomers.push(cust);
-    }
-    const id = newId("o");
-    const order: Order = {
-      id,
-      number: Math.max(1000, ...orders.map((o) => o.number)) + 1,
-      createdAt: at,
+    const result = await recordOrder({
       source,
-      customerId: cust.id,
-      items,
-      discount: 0,
-      delivery: delivery ?? 0,
-      duties: 0,
-      shownCurrency: "GHS",
-      shownRate: 1,
-      payment: { method, status: paid, reference: reference.trim(), refunded: 0 },
-      stage: "new",
-      cancelled: false,
+      customerId,
+      newCustomer: fresh,
+      lines: lines.filter((l) => l.productId),
       zoneId,
-      address: { name: cust.name, phone: cust.whatsapp, country: cust.country, ...addr, ...(zoneId === "pickup" ? { line1: "Collected in person", city: "", gps: "", landmark: "" } : {}) },
-      tracking: "",
-      notes: [],
-      timeline: [
-        { at, text: `Order recorded by hand (${source})`, by: "Owner" },
-        ...(paid === "paid" ? [{ at, text: `Payment recorded${reference ? ` (${reference.trim()})` : ""}`, by: "Owner" }] : []),
-      ],
-    };
-    admin.update((s) => ({
-      ...s,
-      customers: [...s.customers, ...newCustomers],
-      orders: [order, ...s.orders],
-      // Sold items come out of stock straight away.
-      products: s.products.map((p) => {
-        const qty = items.filter((it) => it.productId === p.id).reduce((n, it) => n + it.qty, 0);
-        return qty && p.trackStock ? { ...p, stock: Math.max(0, p.stock - qty) } : p;
-      }),
-    }));
-    router.push(`/admin/orders/${id}`);
+      delivery: delivery ?? 0,
+      address: addr,
+      paid,
+      method,
+      reference,
+    });
+    if (!result.ok) return result.error;
+    router.push(`/admin/orders/${result.id}`);
   };
 
   return (
@@ -244,7 +206,7 @@ export function NewOrder() {
             <Select
               label="Method"
               value={method}
-              onChange={(e) => setMethod(e.target.value as Order["payment"]["method"])}
+              onChange={(e) => setMethod(e.target.value as RecordOrderInput["method"])}
               options={[
                 { value: "momo-manual", label: "Mobile Money transfer" },
                 { value: "cash", label: "Cash" },

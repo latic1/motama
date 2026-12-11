@@ -13,9 +13,10 @@ import * as schema from "../db/schema";
 //   BETTER_AUTH_SECRET  a long random value that signs the sign-in cookies
 //   BETTER_AUTH_URL     the site's address, e.g. http://localhost:3000
 //
-// For now only the owner can sign in, to reach the admin. Signing up is off;
-// the owner account is made with `npm run admin:create-owner`. Customer
-// accounts will turn signing up on when the shop's account pages are connected.
+// Shoppers sign up and sign in on the shop's account pages; checkout needs an
+// account. Everyone who signs up is a customer: the "owner" role (the only one
+// allowed into the admin) is never set from a form, only by
+// `npm run admin:create-owner`.
 
 function createAuth() {
   return betterAuth({
@@ -32,7 +33,6 @@ function createAuth() {
     }),
     emailAndPassword: {
       enabled: true,
-      disableSignUp: true,
       minPasswordLength: 12,
     },
     user: {
@@ -52,6 +52,7 @@ function createAuth() {
       storage: "database",
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
+        "/sign-up/email": { window: 60 * 10, max: 5 },
       },
     },
     // Lets server actions set the sign-in cookie. Must be the last plugin.

@@ -3,69 +3,43 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
-import { useShopCatalog } from "../ShopCatalog";
+import { useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
+import type { CustomerOrder, CustomerProfile, SavedAddress } from "../../lib/account-types";
+import { formatAddress } from "../../lib/account-types";
 import { cartItemProblem, mainImage } from "../../lib/catalog-types";
-import {
-  accounts,
-  formatAddress,
-  newOrderId,
-  useAccount,
-  type Order,
-  type OrderItem,
-} from "../account/account-store";
+import { useCurrency } from "../../lib/currency";
+import { deliveryCharge, zoneFor, type ShopZone } from "../../lib/delivery-types";
+import { placeOrder } from "../../lib/order-actions";
 import { AddressFields, readAddress } from "../account/AccountPages";
-import { DemoNotice, Field, PrimaryButton } from "../account/fields";
 import { OrderLines } from "../account/OrderParts";
+import { PrimaryButton } from "../account/fields";
 import { PageBanner } from "../sections";
+import { useShopCatalog } from "../ShopCatalog";
 import { shop, useShop } from "../shop-store";
 import { Price } from "../Price";
 
-// SAMPLE delivery prices in cedis (about the old $50 / $5 / $12). Change
-// them, and the shipping policy, once delivery is decided.
-const FREE_SHIPPING_FROM = 750;
-const deliveryOptions = [
-  { id: "standard", label: "Standard delivery", detail: "Within 3 working days", price: (sub: number) => (sub >= FREE_SHIPPING_FROM ? 0 : 80) },
-  { id: "express", label: "Express delivery", detail: "Next working day", price: () => 180 },
-] as const;
-
-const paymentOptions = [
-  { id: "momo", label: "Mobile Money", detail: "MTN, Telecel or AirtelTigo" },
-  { id: "card", label: "Card", detail: "Visa, Mastercard, American Express" },
-  { id: "paypal", label: "PayPal", detail: "Pay with your PayPal account" },
-] as const;
-
-function Step({ n, title, children, aside }: { n: number; title: string; children: ReactNode; aside?: ReactNode }) {
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-5 border-b border-surface pb-8">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="flex items-center gap-3 text-xl font-medium">
-          <span className="flex size-7 items-center justify-center rounded-full bg-black text-sm text-white">{n}</span>
-          {title}
-        </h2>
-        {aside}
-      </div>
+      <h2 className="flex items-center gap-3 text-xl font-medium">
+        <span className="flex size-7 items-center justify-center rounded-full bg-black text-sm text-white">{n}</span>
+        {title}
+      </h2>
       {children}
     </section>
   );
 }
 
 function Choice({
-  name,
-  value,
   checked,
   onChange,
   label,
   detail,
-  right,
 }: {
-  name: string;
-  value: string;
   checked: boolean;
   onChange: () => void;
   label: ReactNode;
   detail?: ReactNode;
-  right?: ReactNode;
 }) {
   return (
     <label
@@ -73,21 +47,40 @@ function Choice({
         checked ? "bg-white ring-2 ring-black" : "bg-surface ring-1 ring-transparent hover:ring-black/20"
       }`}
     >
-      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="size-4 accent-black" />
+      <input type="radio" name="address" checked={checked} onChange={onChange} className="size-4 accent-black" />
       <span className="flex flex-1 flex-col gap-0.5 text-sm">
         <span className="font-medium">{label}</span>
         {detail && <span className="text-muted">{detail}</span>}
       </span>
-      {right && <span className="text-sm font-medium">{right}</span>}
     </label>
   );
 }
 
-export function Checkout() {
+const pesewas = (cedis: number) => Math.round(cedis * 100);
+
+export function Checkout({
+  profile,
+  addresses,
+  zones,
+  countries,
+}: {
+  profile: CustomerProfile;
+  addresses: SavedAddress[];
+  zones: ShopZone[];
+  countries: string[];
+}) {
   const router = useRouter();
   const { cart } = useShop();
+  // The cart is kept in the browser, so it's only known after the page loads.
+  const ready = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const { getProduct } = useShopCatalog();
-  const { ready, account } = useAccount();
+  const currency = useCurrency();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   // Items taken off the shop, sold out or in a removed size can't be ordered.
   const lines = cart.flatMap((item) => {
@@ -95,61 +88,51 @@ export function Checkout() {
     return product && !cartItemProblem(product, item.size) ? [{ item, product }] : [];
   });
   const unavailable = cart.filter((item) => !lines.some((l) => l.item === item));
-  const subtotal = lines.reduce((n, l) => n + l.product.price * l.item.qty, 0);
+  const itemsPesewas = lines.reduce((n, l) => n + pesewas(l.product.price) * l.item.qty, 0);
 
-  const saved = account?.addresses ?? [];
-  const defaultId = saved.find((a) => a.isDefault)?.id ?? saved[0]?.id ?? "new";
-  const [addressChoice, setAddressChoice] = useState<string | null>(null);
-  // A chosen address may have been deleted since (e.g. in another tab): fall back.
-  const addressId =
-    addressChoice === "new" || saved.some((a) => a.id === addressChoice)
-      ? (addressChoice as string)
-      : defaultId;
-  const [delivery, setDelivery] = useState<(typeof deliveryOptions)[number]["id"]>("standard");
-  const [payment, setPayment] = useState<(typeof paymentOptions)[number]["id"]>("momo");
-
-  const shipping = deliveryOptions.find((d) => d.id === delivery)!.price(subtotal);
-  const totalLines: [number, number][] = [...lines.map((l): [number, number] => [l.product.price, l.item.qty]), [shipping, 1]];
+  const defaultId = addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? "new";
+  const [addressChoice, setAddressChoice] = useState<string>(defaultId);
+  const addressId = addressChoice === "new" || addresses.some((a) => a.id === addressChoice) ? addressChoice : defaultId;
+  const chosen = addresses.find((a) => a.id === addressId);
+  // For a new address, the country and region are read as they're picked.
+  const [newPlace, setNewPlace] = useState({ country: countries[0] ?? "Ghana", region: "Greater Accra" });
+  const place = chosen ?? newPlace;
+  const zone = zoneFor(zones, place.country, place.region);
+  const { deliveryPesewas, dutiesPesewas } = zone ? deliveryCharge(zone, itemsPesewas) : { deliveryPesewas: 0, dutiesPesewas: 0 };
+  const totalPesewas = itemsPesewas + deliveryPesewas + dutiesPesewas;
+  const cedis = (p: number) => p / 100;
+  const totalLines: [number, number][] = [
+    ...lines.map((l): [number, number] => [l.product.price, l.item.qty]),
+    [cedis(deliveryPesewas), 1],
+    [cedis(dutiesPesewas), 1],
+  ];
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!zone) return;
     const d = new FormData(e.currentTarget);
-    let addressText: string;
-    const chosen = saved.find((x) => x.id === addressId);
-    if (!chosen) {
-      const address = readAddress(d);
-      addressText = `${address.fullName}, ${formatAddress({ ...address, id: "", isDefault: false })}, ${address.phone}`;
-      if (account && d.get("saveAddress") === "on") {
-        accounts.saveAddress({ ...address, isDefault: saved.length === 0 });
+    const ordered = lines.map((l) => l.item);
+    startTransition(async () => {
+      setError(null);
+      const result = await placeOrder({
+        items: ordered.map((i) => ({ slug: i.slug, size: i.size, qty: i.qty, note: i.note })),
+        address: chosen ? { id: chosen.id } : { new: readAddress(d), save: d.get("saveAddress") === "on" },
+        currency,
+        expectedTotalPesewas: totalPesewas,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        // Products, stock or delivery changed: show checkout with the latest.
+        if (result.refresh) router.refresh();
+        return;
       }
-    } else {
-      addressText = `${chosen.fullName}, ${formatAddress(chosen)}, ${chosen.phone}`;
-    }
-    const items: OrderItem[] = lines.map(({ item, product }) => ({
-      slug: item.slug,
-      size: item.size,
-      qty: item.qty,
-      price: product.price,
-      ...(item.note && { note: item.note }),
-    }));
-    accounts.placeOrder({
-      id: newOrderId(),
-      date: new Date().toISOString(),
-      status: "Processing",
-      items,
-      shipping,
-      address: addressText,
-      sample: false,
+      // Only what was ordered leaves the cart; unavailable items stay.
+      ordered.forEach((item) => shop.remove(item));
+      router.push(`/checkout/confirmation?order=${result.number}`);
     });
-    // Only what was ordered leaves the cart; unavailable items stay, as the notice says.
-    if (unavailable.length) lines.forEach(({ item }) => shop.remove(item));
-    else shop.clearCart();
-    router.push("/checkout/confirmation");
   };
 
-  if (!ready) {
-    return <PageBanner title="Checkout" />;
-  }
+  if (!ready) return <PageBanner title="Checkout" />;
 
   if (lines.length === 0) {
     return (
@@ -184,122 +167,106 @@ export function Checkout() {
             {unavailable.length > 0 && (
               <p role="status" className="rounded-[10px] bg-sale/10 px-4 py-3 text-sm leading-[1.6] text-sale">
                 {unavailable.length === 1 ? "1 item in your cart is" : `${unavailable.length} items in your cart are`} no
-                longer available ({unavailable.map((i) => `${getProduct(i.slug)?.name ?? "removed item"}, size ${i.size}`).join("; ")}).{" "}
+                longer available (
+                {unavailable.map((i) => `${getProduct(i.slug)?.name ?? "removed item"}, size ${i.size}`).join("; ")}).{" "}
                 {unavailable.length === 1 ? "It" : "They"} won&apos;t be part of this order and{" "}
                 {unavailable.length === 1 ? "stays" : "stay"} in your cart.
               </p>
             )}
 
-            <DemoNotice>
-              no payment is taken and nothing is sent. Placing an order saves it in this browser
-              {account ? " and adds it to your order history" : ""}.
-            </DemoNotice>
-
-            <Step
-              n={1}
-              title="Contact"
-              aside={
-                !account && (
-                  <Link href="/account/sign-in?next=/checkout" className="text-sm underline underline-offset-4">
-                    Have an account? Sign in
-                  </Link>
-                )
-              }
-            >
-              {account ? (
-                <p className="text-sm text-black/75">
-                  Signed in as <span className="font-medium text-black">{account.profile.email}</span>
-                </p>
-              ) : (
-                <Field label="Email" name="email" type="email" autoComplete="email" required hint="We'll send your order confirmation here." />
-              )}
+            <Step n={1} title="Contact">
+              <p className="text-sm text-black/75">
+                Signed in as <span className="font-medium text-black">{profile.email}</span>. We&apos;ll send updates about
+                your order here.
+              </p>
             </Step>
 
             <Step n={2} title="Delivery address">
-              {saved.length > 0 && (
+              {addresses.length > 0 && (
                 <div className="flex flex-col gap-2">
-                  {saved.map((a) => (
+                  {addresses.map((a) => (
                     <Choice
                       key={a.id}
-                      name="address"
-                      value={a.id}
                       checked={addressId === a.id}
                       onChange={() => setAddressChoice(a.id)}
                       label={a.fullName}
                       detail={formatAddress(a)}
                     />
                   ))}
-                  <Choice
-                    name="address"
-                    value="new"
-                    checked={addressId === "new"}
-                    onChange={() => setAddressChoice("new")}
-                    label="Use a new address"
-                  />
+                  <Choice checked={addressId === "new"} onChange={() => setAddressChoice("new")} label="Use a new address" />
                 </div>
               )}
-              {addressId === "new" && (
-                <div className="flex flex-col gap-5">
-                  <AddressFields
-                    address={null}
-                    defaultName={account ? `${account.profile.firstName} ${account.profile.lastName}`.trim() : ""}
-                  />
-                  {account && (
+              {addressId === "new" &&
+                (countries.length === 0 ? (
+                  <p className="text-sm text-sale">Delivery isn&apos;t set up yet, so orders can&apos;t be placed. Please check back soon.</p>
+                ) : (
+                  <div
+                    className="flex flex-col gap-5"
+                    onChange={(e) => {
+                      const el = e.target as HTMLInputElement | HTMLSelectElement;
+                      if (el.name === "country" || el.name === "region") {
+                        const form = el.form;
+                        if (!form) return;
+                        const d = new FormData(form);
+                        setNewPlace({ country: String(d.get("country") ?? ""), region: String(d.get("region") ?? "") });
+                      }
+                    }}
+                  >
+                    <AddressFields address={null} defaultName={profile.name} countries={countries} />
                     <label className="flex cursor-pointer items-center gap-2 text-sm">
                       <input type="checkbox" name="saveAddress" defaultChecked className="size-4 accent-black" />
                       Save this address to my account
                     </label>
-                  )}
-                </div>
-              )}
+                  </div>
+                ))}
             </Step>
 
-            <Step n={3} title="Delivery method">
-              <div className="flex flex-col gap-2">
-                {deliveryOptions.map((o) => {
-                  const price = o.price(subtotal);
-                  return (
-                    <Choice
-                      key={o.id}
-                      name="delivery"
-                      value={o.id}
-                      checked={delivery === o.id}
-                      onChange={() => setDelivery(o.id)}
-                      label={o.label}
-                      detail={o.detail}
-                      right={price === 0 ? "Free" : <Price amount={price} />}
-                    />
-                  );
-                })}
-              </div>
-              {subtotal < FREE_SHIPPING_FROM && (
+            <Step n={3} title="Delivery">
+              {zone ? (
+                <div className="flex items-center justify-between gap-4 rounded-[10px] bg-surface p-4 text-sm">
+                  <span className="flex flex-col gap-0.5">
+                    <span className="font-medium">{zone.name}</span>
+                    {zone.time && <span className="text-muted">{zone.time}</span>}
+                  </span>
+                  <span className="font-medium">{deliveryPesewas === 0 ? "Free" : <Price amount={cedis(deliveryPesewas)} />}</span>
+                </div>
+              ) : (
+                <p role="alert" className="text-sm text-sale">
+                  We don&apos;t deliver to {place.region && place.country === "Ghana" ? place.region : place.country} yet. Please
+                  choose another address.
+                </p>
+              )}
+              {zone && zone.freeOverPesewas !== null && deliveryPesewas > 0 && (
                 <p className="text-sm text-muted">
-                  Spend <Price amount={FREE_SHIPPING_FROM - subtotal} /> more for free standard delivery.
+                  Spend <Price amount={cedis(zone.freeOverPesewas - itemsPesewas)} /> more for free delivery.
+                </p>
+              )}
+              {dutiesPesewas > 0 && (
+                <p className="text-sm text-muted">
+                  Import duties of <Price amount={cedis(dutiesPesewas)} /> are paid by us and included in your total, so there&apos;s
+                  nothing more to pay when your parcel arrives.
                 </p>
               )}
             </Step>
 
             <Step n={4} title="Payment">
-              <div className="flex flex-col gap-2">
-                {paymentOptions.map((o) => (
-                  <Choice
-                    key={o.id}
-                    name="payment"
-                    value={o.id}
-                    checked={payment === o.id}
-                    onChange={() => setPayment(o.id)}
-                    label={o.label}
-                    detail={o.detail}
-                  />
-                ))}
-              </div>
-              <p className="text-sm text-muted">
-                Payment isn&apos;t connected yet, so no payment details are asked for.
+              <p className="rounded-[10px] bg-surface px-4 py-3 text-sm leading-[1.6] text-black/75">
+                Online payment isn&apos;t available yet. Once you place your order, we&apos;ll contact you to arrange
+                payment, and prepare your order as soon as it&apos;s paid.
               </p>
             </Step>
 
-            <PrimaryButton type="submit" className="h-12 w-full text-base md:w-auto md:self-start md:px-12">
-              Place order · <Price items={totalLines} />
+            {error && (
+              <p role="alert" className="text-sm text-sale">
+                {error}
+              </p>
+            )}
+            <PrimaryButton
+              type="submit"
+              disabled={!zone || pending}
+              className="h-12 w-full text-base md:w-auto md:self-start md:px-12"
+            >
+              {pending ? "Placing your order…" : <>Place order · <Price items={totalLines} /></>}
             </PrimaryButton>
           </div>
 
@@ -319,24 +286,43 @@ export function Checkout() {
                     <span className="text-muted">Size {item.size}</span>
                     {item.note && <span className="text-xs text-muted italic">Note: {item.note}</span>}
                   </div>
-                  <span className="text-sm font-medium"><Price amount={product.price} qty={item.qty} /></span>
+                  <span className="text-sm font-medium">
+                    <Price amount={product.price} qty={item.qty} />
+                  </span>
                 </li>
               ))}
             </ul>
             <dl className="flex flex-col gap-2 border-t border-black/10 pt-4 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted">Subtotal</dt>
-                <dd><Price items={totalLines.slice(0, -1)} /></dd>
+                <dd>
+                  <Price items={totalLines.slice(0, -2)} />
+                </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted">Delivery</dt>
-                <dd>{shipping === 0 ? "Free" : <Price amount={shipping} />}</dd>
+                <dd>{!zone ? "—" : deliveryPesewas === 0 ? "Free" : <Price amount={cedis(deliveryPesewas)} />}</dd>
               </div>
+              {dutiesPesewas > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted">Import duties</dt>
+                  <dd>
+                    <Price amount={cedis(dutiesPesewas)} />
+                  </dd>
+                </div>
+              )}
               <div className="flex justify-between border-t border-black/10 pt-3 text-base font-semibold">
                 <dt>Total</dt>
-                <dd><Price items={totalLines} /></dd>
+                <dd>
+                  <Price items={totalLines} />
+                </dd>
               </div>
             </dl>
+            {currency !== "GHS" && (
+              <p className="text-xs text-muted">
+                Prices are set in Ghana cedis. Your total in cedis is <Price amount={cedis(totalPesewas)} code="GHS" />.
+              </p>
+            )}
             <Link href="/all-products" className="text-sm underline underline-offset-4">
               Continue shopping
             </Link>
@@ -347,31 +333,10 @@ export function Checkout() {
   );
 }
 
-export function CheckoutConfirmation() {
-  const { ready, account, lastOrder } = useAccount();
-  if (!ready) return <PageBanner title="Order confirmed" />;
-
-  if (!lastOrder) {
-    return (
-      <>
-        <PageBanner title="Order confirmed" />
-        <section className="gutter flex w-full flex-col items-center gap-5 pt-20 pb-24 text-center">
-          <p className="text-base text-black/70">There&apos;s no recent order to show.</p>
-          <Link href="/all-products" className="underline underline-offset-4">
-            Continue shopping
-          </Link>
-        </section>
-      </>
-    );
-  }
-
-  return <Confirmed order={lastOrder} signedIn={Boolean(account)} />;
-}
-
-function Confirmed({ order, signedIn }: { order: Order; signedIn: boolean }) {
+export function Confirmed({ order }: { order: CustomerOrder }) {
   return (
     <>
-      <PageBanner title="Order confirmed" />
+      <PageBanner title="Order placed" />
       <section className="gutter w-full pt-12 pb-20">
         <div className="mx-auto flex w-full max-w-[720px] flex-col gap-8">
           <div className="flex flex-col items-center gap-3 text-center">
@@ -380,8 +345,10 @@ function Confirmed({ order, signedIn }: { order: Order; signedIn: boolean }) {
             </span>
             <h2 className="text-[32px] leading-[1.2] tracking-[-0.02em]">Thank you for your order</h2>
             <p className="text-base text-black/70">
-              Your order number is <span className="font-medium text-black">{order.id}</span>. We&apos;ll
-              let you know when it ships.
+              Your order number is <span className="font-medium text-black">{order.number}</span>.{" "}
+              {order.status === "Awaiting payment"
+                ? "We'll contact you shortly to arrange payment, and prepare your order once it's paid."
+                : "We'll let you know when it ships."}
             </p>
           </div>
           <div className="rounded-[10px] bg-surface p-6">
@@ -392,14 +359,12 @@ function Confirmed({ order, signedIn }: { order: Order; signedIn: boolean }) {
             <p className="leading-[1.6] text-black/75">{order.address}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            {signedIn && (
-              <Link
-                href="/account/orders"
-                className="rounded-[2px] bg-black px-6 py-3 text-sm font-medium text-white transition-opacity hover:opacity-85"
-              >
-                View my orders
-              </Link>
-            )}
+            <Link
+              href="/account/orders"
+              className="rounded-[2px] bg-black px-6 py-3 text-sm font-medium text-white transition-opacity hover:opacity-85"
+            >
+              View my orders
+            </Link>
             <Link
               href="/all-products"
               className="rounded-[2px] px-6 py-3 text-sm font-medium ring-1 ring-black ring-inset transition-colors hover:bg-black hover:text-white"
