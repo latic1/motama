@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { menProducts, womenProducts, type Product } from "../data/products";
+import type { ShopProduct as Product } from "../lib/catalog-types";
 import { CloseIcon } from "./icons";
 import { ProductCard } from "./sections";
 import { useFocusTrap } from "../lib/useFocusTrap";
@@ -15,9 +15,10 @@ const FILTER_GRID_SIZES =
 
 type Sort = "featured" | "price-asc" | "price-desc" | "name";
 
+// Filter by the shop's main collections (from the database).
 const collections = [
-  { id: "women", label: "Women", slugs: new Set(womenProducts.map((p) => p.slug)) },
-  { id: "men", label: "Men", slugs: new Set(menProducts.map((p) => p.slug)) },
+  { id: "women", label: "Women" },
+  { id: "men", label: "Men" },
 ];
 
 // Price bands in the shopper's currency, on round numbers for each one.
@@ -66,7 +67,7 @@ const NONE: Filters = { collections: [], prices: [], onSale: false };
 function matches(p: Product, f: Filters, code: Currency) {
   const inCollection =
     f.collections.length === 0 ||
-    collections.some((c) => f.collections.includes(c.id) && c.slugs.has(p.slug));
+    collections.some((c) => f.collections.includes(c.id) && p.collections.includes(c.id));
   if (f.prices.length > 0) {
     const price = convert(p.price, code);
     const inPrice = priceBands(code).some(

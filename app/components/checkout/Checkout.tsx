@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { getProduct, productImage } from "../../data/products";
+import { useShopCatalog } from "../ShopCatalog";
+import { cartItemProblem, mainImage } from "../../lib/catalog-types";
 import {
   accounts,
   formatAddress,
@@ -85,12 +86,15 @@ function Choice({
 export function Checkout() {
   const router = useRouter();
   const { cart } = useShop();
+  const { getProduct } = useShopCatalog();
   const { ready, account } = useAccount();
 
+  // Items taken off the shop, sold out or in a removed size can't be ordered.
   const lines = cart.flatMap((item) => {
     const product = getProduct(item.slug);
-    return product ? [{ item, product }] : [];
+    return product && !cartItemProblem(product, item.size) ? [{ item, product }] : [];
   });
+  const unavailable = cart.filter((item) => !lines.some((l) => l.item === item));
   const subtotal = lines.reduce((n, l) => n + l.product.price * l.item.qty, 0);
 
   const saved = account?.addresses ?? [];
@@ -137,7 +141,9 @@ export function Checkout() {
       address: addressText,
       sample: false,
     });
-    shop.clearCart();
+    // Only what was ordered leaves the cart; unavailable items stay, as the notice says.
+    if (unavailable.length) lines.forEach(({ item }) => shop.remove(item));
+    else shop.clearCart();
     router.push("/checkout/confirmation");
   };
 
@@ -150,8 +156,14 @@ export function Checkout() {
       <>
         <PageBanner title="Checkout" />
         <section className="gutter flex w-full flex-col items-center gap-5 pt-20 pb-24 text-center">
-          <p className="text-[28px] leading-[1.2]">Your cart is empty.</p>
-          <p className="text-base text-black/70">Add something you love, then come back to check out.</p>
+          <p className="text-[28px] leading-[1.2]">
+            {unavailable.length ? "Nothing in your cart is available now." : "Your cart is empty."}
+          </p>
+          <p className="text-base text-black/70">
+            {unavailable.length
+              ? "These pieces were sold out, taken off the shop, or their size is no longer made. Choose something else, then come back to check out."
+              : "Add something you love, then come back to check out."}
+          </p>
           <Link
             href="/all-products"
             className="border border-black/10 px-9 py-4 text-base leading-none transition-colors hover:border-black hover:bg-black hover:text-white"
@@ -169,6 +181,15 @@ export function Checkout() {
       <form onSubmit={onSubmit} className="gutter w-full pt-10 pb-20">
         <div className="page-x grid items-start gap-10 lg:grid-cols-[1fr_400px] lg:gap-16">
           <div className="flex flex-col gap-8">
+            {unavailable.length > 0 && (
+              <p role="status" className="rounded-[10px] bg-sale/10 px-4 py-3 text-sm leading-[1.6] text-sale">
+                {unavailable.length === 1 ? "1 item in your cart is" : `${unavailable.length} items in your cart are`} no
+                longer available ({unavailable.map((i) => `${getProduct(i.slug)?.name ?? "removed item"}, size ${i.size}`).join("; ")}).{" "}
+                {unavailable.length === 1 ? "It" : "They"} won&apos;t be part of this order and{" "}
+                {unavailable.length === 1 ? "stays" : "stay"} in your cart.
+              </p>
+            )}
+
             <DemoNotice>
               no payment is taken and nothing is sent. Placing an order saves it in this browser
               {account ? " and adds it to your order history" : ""}.
@@ -288,7 +309,7 @@ export function Checkout() {
               {lines.map(({ item, product }) => (
                 <li key={`${item.slug}-${item.size}-${item.note ?? ""}`} className="flex gap-4">
                   <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-md">
-                    <Image src={productImage(product.slug)} alt="" fill sizes="64px" className="object-cover" />
+                    <Image src={mainImage(product)} alt="" fill sizes="64px" className="object-cover" />
                     <span className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-black text-[10px] text-white">
                       {item.qty}
                     </span>

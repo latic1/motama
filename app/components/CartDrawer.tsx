@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef } from "react";
-import { getProduct, productImage } from "../data/products";
+import { useShopCatalog } from "./ShopCatalog";
+import { cartItemProblem, mainImage } from "../lib/catalog-types";
 import { CloseIcon } from "./icons";
 import { MAX_QTY, shop, useShop } from "./shop-store";
 import { Price } from "./Price";
@@ -12,14 +13,18 @@ import { useFocusTrap } from "../lib/useFocusTrap";
 
 export function CartDrawer() {
   const { panel, cart } = useShop();
+  const { getProduct } = useShopCatalog();
   const dialogRef = useRef<HTMLElement>(null);
   useFocusTrap(dialogRef, panel === "cart", shop.panelOpener);
 
+  // Items taken off the shop, sold out or in a removed size stay listed
+  // (so they can be removed) but don't count towards the total.
   const lines = cart.flatMap((item) => {
     const product = getProduct(item.slug);
-    return product ? [{ item, product }] : [];
+    return product && !cartItemProblem(product, item.size) ? [{ item, product }] : [];
   });
-  const count = lines.reduce((n, l) => n + l.item.qty, 0);
+  const unavailable = cart.filter((item) => !lines.some((l) => l.item === item));
+  const count = cart.reduce((n, item) => n + item.qty, 0);
   const subtotal: [number, number][] = lines.map((l) => [l.product.price, l.item.qty]);
 
   return (
@@ -65,7 +70,7 @@ export function CartDrawer() {
             </header>
 
             <div className="flex-1 overflow-y-auto px-6">
-              {lines.length === 0 ? (
+              {cart.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
                   <p className="text-base text-muted">Your cart is empty.</p>
                   <Link
@@ -91,7 +96,7 @@ export function CartDrawer() {
                         className="relative h-[100px] w-20 shrink-0 overflow-hidden rounded-[2px]"
                       >
                         <Image
-                          src={productImage(product.slug)}
+                          src={mainImage(product)}
                           alt=""
                           fill
                           sizes="80px"
@@ -149,6 +154,39 @@ export function CartDrawer() {
                       </div>
                     </li>
                   ))}
+                  {unavailable.map((item) => {
+                    const product = getProduct(item.slug);
+                    return (
+                      <li
+                        key={`gone-${item.slug}-${item.color ?? ""}-${item.size}-${item.note ?? ""}`}
+                        className="flex gap-4 py-4"
+                      >
+                        <div className="relative h-[100px] w-20 shrink-0 overflow-hidden rounded-[2px] bg-surface">
+                          {product && (
+                            <Image src={mainImage(product)} alt="" fill sizes="80px" className="object-cover opacity-50" />
+                          )}
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <p className="text-sm leading-[1.4] font-medium text-muted">
+                            {product?.name ?? "Item no longer available"}
+                          </p>
+                          <p className="text-xs text-muted">
+                            {item.color ? `${item.color} · ${item.size}` : `Size ${item.size}`}
+                          </p>
+                          <p className="text-xs text-sale">
+                            {cartItemProblem(product, item.size)} · not included in your total
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => shop.remove(item)}
+                            className="mt-auto cursor-pointer self-end text-xs text-muted underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>

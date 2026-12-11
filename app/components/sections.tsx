@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { productImage, type Product } from "../data/products";
+import type { Product } from "../data/products";
+import { mainImage } from "../lib/catalog-types";
 import { FavouriteButton } from "./FavouriteButton";
 import {
   HeadsetIcon,
@@ -112,7 +113,7 @@ export function ProductCard({
       >
         <div className="relative aspect-[334/415] w-full overflow-hidden rounded-[10px] bg-surface">
           <Image
-            src={productImage(product.slug)}
+            src={mainImage(product)}
             alt={product.name}
             fill
             sizes={sizes}

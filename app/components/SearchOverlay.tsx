@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
-import { allProducts, getDetails } from "../data/products";
+import { useShopCatalog } from "./ShopCatalog";
 import { shop, useShop } from "./shop-store";
 import { Price } from "./Price";
 import { useFocusTrap } from "../lib/useFocusTrap";
@@ -21,12 +21,10 @@ function SearchDialog() {
   const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, true, shop.panelOpener);
+  const { products } = useShopCatalog();
   const q = query.trim().toLowerCase();
   const results = q
-    ? allProducts.filter((p) => {
-        const category = getDetails(p.slug)?.category ?? "";
-        return `${p.name} ${category}`.toLowerCase().includes(q);
-      })
+    ? products.filter((p) => `${p.name} ${p.category}`.toLowerCase().includes(q))
     : [];
 
   return (

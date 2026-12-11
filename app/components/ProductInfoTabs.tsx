@@ -18,7 +18,8 @@ type Props = {
   alsoAvailable?: { label: string; href: string };
   care: string[];
   faqs: Faq[];
-  chart: ChartId;
+  /** Not set for one-size pieces. */
+  chart?: ChartId;
 };
 
 const tabs = [
@@ -101,7 +102,8 @@ export function ProductInfoTabs(props: Props) {
           className="min-w-0 text-base leading-[1.7] text-black/75 outline-none"
         >
           {active === "Description" && <DescriptionPanel {...props} />}
-          {active === "Size guide" && (
+          {active === "Size guide" && !props.chart && <p>This piece comes in one size.</p>}
+          {active === "Size guide" && props.chart && (
             <div className="flex flex-col gap-5">
               <p>
                 Find your size using your body measurements below. If

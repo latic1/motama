@@ -7,13 +7,15 @@ import {
   ProductGrid,
   SectionTitle,
 } from "./components/sections";
-import { homeProducts } from "./data/products";
+import { getShopCatalog } from "./lib/catalog";
 
 // Two full rows on desktop (4 across) and on tablet (3 across); the rest
 // live on /all-products.
 const HOME_PRODUCT_COUNT = 8;
 
-export default function Home() {
+export default async function Home() {
+  // Newest first.
+  const { products } = await getShopCatalog();
   return (
     <SiteShell>
       <Hero />
@@ -21,7 +23,7 @@ export default function Home() {
       <section className="flex w-full flex-col items-center gap-3">
         <SectionTitle title="Products" aside={<Link href="/all-products">See all</Link>} />
         <ProductGrid
-          products={homeProducts.slice(0, HOME_PRODUCT_COUNT)}
+          products={products.slice(0, HOME_PRODUCT_COUNT)}
           limitBelowDesktop={6}
         />
         <Link

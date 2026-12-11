@@ -1,4 +1,4 @@
-import type { Product } from "../data/products";
+import type { ShopProduct as Product } from "../lib/catalog-types";
 import { FilterableProductGrid } from "./ProductFilters";
 import { SiteShell } from "./SiteShell";
 import { Breadcrumb, ProductGrid, SectionTitle } from "./sections";

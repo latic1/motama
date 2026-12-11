@@ -1,6 +1,13 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { getProduct, productImage } from "../../data/products";
+import { useShopCatalog } from "../ShopCatalog";
+
+/** A product photo, or a blank tile for products no longer on the shop. */
+function Photo({ src, sizes }: { src: string | undefined; sizes: string }) {
+  return src ? <Image src={src} alt="" fill sizes={sizes} className="object-cover" /> : <div className="size-full bg-surface" />;
+}
 import { orderLines, type Order, type OrderStatus } from "./account-store";
 import { Price } from "../Price";
 
@@ -26,6 +33,7 @@ export function SampleBadge() {
 
 /** Small product photos for an order's items. */
 export function OrderThumbs({ order }: { order: Order }) {
+  const { productImage } = useShopCatalog();
   return (
     <div className="flex -space-x-3">
       {order.items.slice(0, 4).map((item, i) => (
@@ -34,7 +42,7 @@ export function OrderThumbs({ order }: { order: Order }) {
           key={i}
           className="relative h-14 w-11 overflow-hidden rounded-md ring-2 ring-white"
         >
-          <Image src={productImage(item.slug)} alt="" fill sizes="44px" className="object-cover" />
+          <Photo src={productImage(item.slug)} sizes="44px" />
         </div>
       ))}
     </div>
@@ -42,6 +50,7 @@ export function OrderThumbs({ order }: { order: Order }) {
 }
 
 export function OrderLines({ order }: { order: Order }) {
+  const { getProduct, productImage } = useShopCatalog();
   return (
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col divide-y divide-surface">
@@ -50,7 +59,7 @@ export function OrderLines({ order }: { order: Order }) {
           return (
             <li key={i} className="flex items-center gap-4 py-3">
               <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-md">
-                <Image src={productImage(item.slug)} alt="" fill sizes="64px" className="object-cover" />
+                <Photo src={productImage(item.slug)} sizes="64px" />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
                 <Link href={`/products/${item.slug}`} className="font-medium underline-offset-4 hover:underline">

@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import { getProduct, type Product } from "../data/products";
+import type { ShopProduct as Product } from "../lib/catalog-types";
+import { useShopCatalog } from "./ShopCatalog";
 import { ProductGrid, SectionTitle } from "./sections";
 import { shop, useShop } from "./shop-store";
 
 /** Records a product view and lists the shopper's other recent views. */
 export function RecentlyViewed({ currentSlug }: { currentSlug: string }) {
   const { recentlyViewed } = useShop();
+  const { getProduct } = useShopCatalog();
 
   useEffect(() => {
     shop.viewed(currentSlug);
@@ -15,7 +17,7 @@ export function RecentlyViewed({ currentSlug }: { currentSlug: string }) {
 
   const products = recentlyViewed
     .filter((slug) => slug !== currentSlug)
-    .map(getProduct)
+    .map((slug) => getProduct(slug))
     .filter((p): p is Product => Boolean(p))
     .slice(0, 4);
 

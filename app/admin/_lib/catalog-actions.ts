@@ -1,10 +1,11 @@
 "use server";
 
 import { and, eq, inArray, max, notInArray } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { getDb } from "../../db";
 import { collections, productCollections, productPhotos, products } from "../../db/schema";
 import { deletePhoto, MAX_PHOTO_BYTES, PHOTO_TYPES, photoUploadLink, type PhotoType } from "../../lib/storage";
+import { CATALOG_TAG } from "../../lib/catalog";
 import { requireOwner } from "./owner";
 import type { AdminProduct, Collection } from "./types";
 
@@ -138,6 +139,7 @@ export async function saveProduct(input: AdminProduct): Promise<ActionResult<{ i
 
     // Photos taken out of the product are removed from storage once it's saved.
     await Promise.allSettled(removedPhotos.map(deletePhoto));
+    updateTag(CATALOG_TAG);
     refresh();
     return { ok: true, id };
   } catch (e) {
@@ -172,6 +174,7 @@ export async function createCollection(): Promise<ActionResult<{ id: string }>> 
     .insert(collections)
     .values({ name: "New collection", slug: `new-collection-${crypto.randomUUID().slice(0, 6)}`, visible: false, position: (last ?? -1) + 1 })
     .returning({ id: collections.id });
+  updateTag(CATALOG_TAG);
   refresh();
   return { ok: true, id: row.id };
 }
@@ -204,6 +207,7 @@ export async function saveCollection(input: Collection): Promise<ActionResult> {
         if (rows.length) await tx.insert(productCollections).values(rows);
       }
     });
+    updateTag(CATALOG_TAG);
     refresh();
     return { ok: true };
   } catch (e) {
@@ -219,6 +223,7 @@ export async function deleteCollection(id: string): Promise<ActionResult> {
   if (!isUuid(id)) return fail("This collection no longer exists.");
   // Its product links go with it; the products themselves stay.
   await getDb().delete(collections).where(eq(collections.id, id));
+  updateTag(CATALOG_TAG);
   refresh();
   return { ok: true };
 }

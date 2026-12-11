@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { allProducts } from "../data/products";
 import { HeartOutlineIcon } from "./icons";
 import { ProductGrid } from "./sections";
 import { useShop } from "./shop-store";
+import { useShopCatalog } from "./ShopCatalog";
 
 export function FavouritesList() {
   return (
@@ -21,7 +21,8 @@ export function FavouritesList() {
 
 function FavouritesContent() {
   const { favourites } = useShop();
-  const products = allProducts.filter((p) => favourites.includes(p.slug));
+  const { products: all } = useShopCatalog();
+  const products = all.filter((p) => favourites.includes(p.slug));
 
   if (products.length === 0) {
     return (

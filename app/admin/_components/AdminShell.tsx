@@ -156,9 +156,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="border-b border-black/10 bg-ribbon px-4 py-2 text-[13px] leading-snug md:px-8">
-          <strong className="font-semibold">Partly connected.</strong> Products and collections are saved to the
-          database, but the shop doesn&apos;t show them yet. Everything else is sample data kept in this browser, and no
-          messages or payments are sent.
+          <strong className="font-semibold">Partly connected.</strong> Products and collections are live: saving
+          them changes the shop straight away. Everything else is sample data kept in this browser, and no messages or
+          payments are sent.
         </p>
         <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col px-4 pt-5 pb-28 md:px-8 md:pt-8 lg:pb-12">
           {children}

@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useState, useSyncExternalStore } from "react";
-import { productImage, type Product, type ProductDetails } from "../data/products";
+import type { Product, ProductDetails } from "../data/products";
+import { mainImage } from "../lib/catalog-types";
 import type { ChartId } from "../data/size-chart";
 import { FavouriteButton } from "./FavouriteButton";
 import { PackageIcon, ShieldCheckIcon } from "./icons";
@@ -20,7 +21,14 @@ export function ProductDetail({
   pairings,
 }: {
   product: Product;
-  details: { category: ProductDetails["category"]; sizes: string[]; chart: ChartId; demoCredit?: string };
+  details: {
+    category: ProductDetails["category"];
+    sizes: string[];
+    /** Not set for one-size pieces. */
+    chart?: ChartId;
+    soldOut?: boolean;
+    demoCredit?: string;
+  };
   images: string[];
   /** "Complete the look" products. */
   pairings: Product[];
@@ -104,6 +112,7 @@ export function ProductDetail({
               value={size}
               onChange={setSize}
               action={
+                details.chart && (
                 <button
                   type="button"
                   onClick={() => setSizeChartOpen(true)}
@@ -111,6 +120,7 @@ export function ProductDetail({
                 >
                   Find your size
                 </button>
+                )
               }
             />
           </div>
@@ -184,9 +194,10 @@ export function ProductDetail({
                 setQty(1);
                 setNote("");
               }}
-              className="h-10 flex-1 cursor-pointer rounded-[2px] bg-black text-sm leading-[1.4] font-medium text-white transition-opacity hover:opacity-85"
+              disabled={details.soldOut}
+              className="h-10 flex-1 cursor-pointer rounded-[2px] bg-black text-sm leading-[1.4] font-medium text-white transition-opacity hover:opacity-85 disabled:cursor-default disabled:bg-black/40 disabled:hover:opacity-100"
             >
-              Add to Cart
+              {details.soldOut ? "Sold out" : "Add to Cart"}
             </button>
             <FavouriteButton
               slug={product.slug}
@@ -218,14 +229,16 @@ export function ProductDetail({
         {pairings.length > 0 && <CompleteTheLook products={pairings} />}
       </div>
 
-      <SizeChartModal
-        open={sizeChartOpen}
-        onClose={closeSizeChart}
-        chart={details.chart}
-        sizes={details.sizes}
-        selected={size}
-        onSelect={setSize}
-      />
+      {details.chart && (
+        <SizeChartModal
+          open={sizeChartOpen}
+          onClose={closeSizeChart}
+          chart={details.chart}
+          sizes={details.sizes}
+          selected={size}
+          onSelect={setSize}
+        />
+      )}
     </section>
   );
 }
@@ -309,7 +322,7 @@ function CompleteTheLook({ products }: { products: Product[] }) {
             >
               <div className="relative h-[72px] w-14 shrink-0 overflow-hidden rounded-md">
                 <Image
-                  src={productImage(p.slug)}
+                  src={mainImage(p)}
                   alt=""
                   fill
                   sizes="56px"
