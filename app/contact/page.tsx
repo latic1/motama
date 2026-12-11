@@ -3,7 +3,7 @@ import { ContactForm } from "../components/ContactForm";
 import { InfoPageLayout } from "../components/InfoPageLayout";
 
 export const metadata: Metadata = {
-  title: "Contact - Motama",
+  title: "Contact - Mottama",
 };
 
 export default function ContactPage() {

@@ -28,3 +28,33 @@ export const measuringTips = [
   { name: "Waist", how: "Measure around your natural waistline, the narrowest part of your torso." },
   { name: "Hips", how: "Stand with feet together and measure around the fullest part of your hips." },
 ];
+
+// SAMPLE men's body measurements, from common UK sizing: confirm against your
+// own patterns before launch. UK and US men's sizes are both the chest size in
+// inches. `bust` holds the chest measurement, so both charts share one shape.
+export const menSizeChart: SizeRow[] = [
+  { label: "XS", uk: "UK 34", us: "US 34", bust: [34, 86], waist: [28, 71], hips: [34, 86] },
+  { label: "Small", uk: "UK 36", us: "US 36", bust: [36, 91], waist: [30, 76], hips: [36, 91] },
+  { label: "Medium", uk: "UK 38", us: "US 38", bust: [38, 97], waist: [32, 81], hips: [38, 97] },
+  { label: "Medium", uk: "UK 40", us: "US 40", bust: [40, 102], waist: [34, 86], hips: [40, 102] },
+  { label: "Large", uk: "UK 42", us: "US 42", bust: [42, 107], waist: [36, 91], hips: [42, 107] },
+  { label: "XLarge", uk: "UK 44", us: "US 44", bust: [44, 112], waist: [38, 97], hips: [44, 112] },
+  { label: "XXLarge", uk: "UK 46", us: "US 46", bust: [46, 117], waist: [40, 102], hips: [46, 117] },
+];
+
+export const menMeasuringTips = [
+  { name: "Chest", how: "Measure around the fullest part of your chest, under your arms, keeping the tape level." },
+  { name: "Waist", how: "Measure around your natural waistline, just above your hip bones." },
+  { name: "Hips", how: "Stand with feet together and measure around the fullest part of your seat." },
+];
+
+export type ChartId = "women" | "men";
+
+/** Everything a page needs to show one size chart. */
+export const sizeCharts: Record<
+  ChartId,
+  { title: string; rows: SizeRow[]; tips: typeof measuringTips; measures: [string, string, string] }
+> = {
+  women: { title: "Women", rows: sizeChart, tips: measuringTips, measures: ["Bust", "Waist", "Hips"] },
+  men: { title: "Men", rows: menSizeChart, tips: menMeasuringTips, measures: ["Chest", "Waist", "Hips"] },
+};

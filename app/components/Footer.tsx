@@ -78,7 +78,7 @@ export function Footer() {
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Motama on ${label}`}
+                      aria-label={`Mottama on ${label}`}
                       className="flex size-8 items-center justify-center rounded-full bg-white text-black transition-opacity hover:opacity-80"
                     >
                       <Icon className="size-[18px]" />
@@ -110,7 +110,7 @@ export function Footer() {
 
         <div className="flex flex-col gap-4 border-t border-white/15 pt-6 md:flex-row md:items-end md:justify-between">
           <div className="flex flex-col gap-3 text-xs text-white/60">
-            <p>Copyright © 2026, Motama.</p>
+            <p>Copyright © 2026, Mottama.</p>
             <ul className="flex flex-wrap gap-x-4 gap-y-2">
               {legal.map((l) => (
                 <li key={l.label}>

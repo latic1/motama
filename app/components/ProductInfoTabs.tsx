@@ -5,12 +5,12 @@ import {
   useId,
   useRef,
   useState,
-  useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
 import { getInfoPage, type InfoSection } from "../data/info-pages";
 import type { Faq } from "../data/products";
 import { SizeChartTable } from "./SizeChartTable";
+import type { ChartId } from "../data/size-chart";
 
 type Props = {
   description?: string;
@@ -18,6 +18,7 @@ type Props = {
   alsoAvailable?: { label: string; href: string };
   care: string[];
   faqs: Faq[];
+  chart: ChartId;
 };
 
 const tabs = [
@@ -31,32 +32,18 @@ type Tab = (typeof tabs)[number];
 
 const slug = (tab: Tab) => tab.toLowerCase().replace(/\s+/g, "-");
 
-// The tab list is a row on phones and a column from the md breakpoint (810px),
-// matching the md:flex-col class below.
-const COLUMN_QUERY = "(min-width: 810px)";
-const subscribeColumn = (onChange: () => void) => {
-  const mq = window.matchMedia(COLUMN_QUERY);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-};
-const isColumn = () => window.matchMedia(COLUMN_QUERY).matches;
-
 export function ProductInfoTabs(props: Props) {
   const [active, setActive] = useState<Tab>("Description");
   const id = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const tabId = (tab: Tab) => `${id}-tab-${slug(tab)}`;
-  // Server render assumes the phone (row) layout.
-  const vertical = useSyncExternalStore(subscribeColumn, isColumn, () => false);
 
-  // Standard tab keys. Left/Right move between tabs; Up/Down do too, but only
-  // when the tabs are a column, so on phones they keep scrolling the page.
-  // Home/End jump to the first/last tab.
+  // Standard tab keys: Left/Right move between tabs, Home/End jump to the
+  // first/last one.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = tabs.indexOf(active);
-    const forward =
-      e.key === "ArrowRight" || (vertical && e.key === "ArrowDown");
-    const back = e.key === "ArrowLeft" || (vertical && e.key === "ArrowUp");
+    const forward = e.key === "ArrowRight";
+    const back = e.key === "ArrowLeft";
     const next = forward
       ? (i + 1) % tabs.length
       : back
@@ -73,14 +60,14 @@ export function ProductInfoTabs(props: Props) {
   };
 
   return (
-    <section className="gutter w-full py-12">
-      <div className="page-x flex flex-col gap-8 md:flex-row md:gap-16">
+    <section className="gutter w-full pt-6 pb-16 md:pt-10">
+      <div className="page-x flex flex-col gap-8 md:gap-10">
         <div
           role="tablist"
           aria-label="Product information"
-          aria-orientation={vertical ? "vertical" : "horizontal"}
+          aria-orientation="horizontal"
           onKeyDown={onKeyDown}
-          className="flex shrink-0 gap-1 overflow-x-auto md:w-[200px] md:flex-col"
+          className="-mx-4 flex gap-6 overflow-x-auto border-b border-black/10 px-4 md:mx-0 md:gap-10 md:px-0"
         >
           {tabs.map((tab, i) => (
             <button
@@ -95,10 +82,10 @@ export function ProductInfoTabs(props: Props) {
               aria-selected={tab === active}
               aria-controls={`${id}-panel`}
               onClick={() => setActive(tab)}
-              className={`cursor-pointer rounded-full px-4 py-2 text-left text-sm whitespace-nowrap transition-colors md:rounded-[10px] ${
+              className={`-mb-px cursor-pointer border-b-2 pt-1 pb-3.5 text-[15px] whitespace-nowrap transition-colors md:text-base ${
                 tab === active
-                  ? "bg-black font-medium text-white"
-                  : "hover:bg-surface"
+                  ? "border-black font-medium text-black"
+                  : "border-transparent text-muted hover:text-black"
               }`}
             >
               {tab}
@@ -111,7 +98,7 @@ export function ProductInfoTabs(props: Props) {
           id={`${id}-panel`}
           aria-labelledby={tabId(active)}
           tabIndex={0}
-          className="min-w-0 flex-1 text-base leading-[1.7] text-black/75"
+          className="min-w-0 text-base leading-[1.7] text-black/75 outline-none"
         >
           {active === "Description" && <DescriptionPanel {...props} />}
           {active === "Size guide" && (
@@ -121,7 +108,7 @@ export function ProductInfoTabs(props: Props) {
                 you&apos;re between sizes, choose the larger one for a relaxed
                 fit.
               </p>
-              <SizeChartTable />
+              <SizeChartTable chart={props.chart} />
               <Link
                 href="/size-chart"
                 className="self-start text-black underline underline-offset-4"
@@ -146,9 +133,10 @@ function DescriptionPanel({
   faqs,
 }: Props) {
   return (
-    <div className="flex max-w-[760px] flex-col gap-10">
+    // Text on the left, questions on the right from tablet width up.
+    <div className="grid gap-10 md:grid-cols-2 md:gap-16 xl:gap-24">
       <div className="flex flex-col gap-3">
-        <p>{description ?? "Full product details are coming soon."}</p>
+        <p className="text-lg leading-[1.6] text-black">{description ?? "Full product details are coming soon."}</p>
         {fitNote && <p className="italic">{fitNote}</p>}
         {alsoAvailable && (
           <p className="italic">
@@ -162,13 +150,13 @@ function DescriptionPanel({
       </div>
 
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl leading-[1.4] font-medium text-black">
+        <h2 className="text-sm leading-[1.4] tracking-[0.04em] text-black uppercase">
           Before you order
         </h2>
-        <div className="divide-y divide-surface border-y border-surface">
+        <div className="divide-y divide-black/10 border-y border-black/10">
           {faqs.map((faq) => (
             <details key={faq.q} className="group py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-black [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-black hover:text-sale [&::-webkit-details-marker]:hidden">
                 {faq.q}
                 <span
                   aria-hidden

@@ -50,7 +50,7 @@ export const infoPages = [
     slug: "returns",
     title: "Returns",
     intro:
-      "Not quite right? You have 60 days to send it back, and returns are free for Motama Members.",
+      "Not quite right? You have 60 days to send it back, and returns are free for Mottama Members.",
     sections: [
       {
         heading: "What you can return",
@@ -151,7 +151,7 @@ export const infoPages = [
     slug: "privacy-policy",
     title: "Privacy policy",
     intro:
-      "This sample policy explains what information Motama collects and how it's used. Replace it with your own policy before you start selling.",
+      "This sample policy explains what information Mottama collects and how it's used. Replace it with your own policy before you start selling.",
     sections: [
       {
         heading: "What we collect",
@@ -178,7 +178,7 @@ export const infoPages = [
     slug: "terms-of-service",
     title: "Terms of service",
     intro:
-      "These sample terms describe the rules for using the Motama store. Replace them with your own terms before you start selling.",
+      "These sample terms describe the rules for using the Mottama store. Replace them with your own terms before you start selling.",
     sections: [
       {
         heading: "Orders",

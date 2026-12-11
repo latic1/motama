@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { measuringTips } from "../data/size-chart";
+import { sizeCharts } from "../data/size-chart";
 import { PageBanner } from "./sections";
 import { SizeChartTable } from "./SizeChartTable";
 
@@ -30,8 +30,13 @@ export function SizeChartContent() {
     <>
       <PageBanner title="Size chart" />
       <section className="gutter w-full pt-12">
-        <div className="page-x flex flex-col items-center gap-10">
-          <SizeChartTable />
+        <div className="page-x flex flex-col gap-12">
+          {(["women", "men"] as const).map((id) => (
+            <div key={id} id={id} className="flex scroll-mt-28 flex-col gap-4">
+              <h2 className="text-[28px] leading-[1.2]">{sizeCharts[id].title}</h2>
+              <SizeChartTable chart={id} />
+            </div>
+          ))}
         </div>
       </section>
 
@@ -50,16 +55,21 @@ export function SizeChartContent() {
             <h2 className="text-[28px] leading-[1.2] text-black">How to measure</h2>
             <p>
               Use a soft tape measure and measure over light clothing. Keep the tape
-              snug but not tight, and compare your numbers with the chart above.
+              snug but not tight, and compare your numbers with the charts above.
             </p>
-            <dl className="flex flex-col gap-4">
-              {measuringTips.map((t) => (
-                <div key={t.name}>
-                  <dt className="font-medium text-black">{t.name}</dt>
-                  <dd>{t.how}</dd>
-                </div>
-              ))}
-            </dl>
+            {(["women", "men"] as const).map((id) => (
+              <div key={id} className="flex flex-col gap-3">
+                <h3 className="text-sm tracking-[0.04em] text-black uppercase">{sizeCharts[id].title}</h3>
+                <dl className="flex flex-col gap-4">
+                  {sizeCharts[id].tips.map((t) => (
+                    <div key={t.name}>
+                      <dt className="font-medium text-black">{t.name}</dt>
+                      <dd>{t.how}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
             <p>
               Between two sizes? Choose the larger one for a relaxed fit, or let us
               make it for you with our made-to-measure service below.
@@ -75,7 +85,7 @@ export function SizeChartContent() {
             <p>
               Looking for the perfect fit? If you&apos;re between sizes or simply want a
               piece that&apos;s truly yours, we can make it to your exact measurements,
-              with the same care and attention as every Motama garment.
+              with the same care and attention as every Mottama garment.
             </p>
             <p className="italic">
               Made-to-measure pieces can take up to two weeks, depending on the item.

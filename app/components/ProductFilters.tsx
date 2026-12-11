@@ -6,6 +6,7 @@ import { menProducts, womenProducts, type Product } from "../data/products";
 import { CloseIcon } from "./icons";
 import { ProductCard } from "./sections";
 import { useFocusTrap } from "../lib/useFocusTrap";
+import { convert, formatMoney, useCurrency, type Currency } from "../lib/currency";
 
 // Card widths next to the filter sidebar: 3 across from 1440px (about 352px),
 // 2 across from 1024px (up to about 40% of the window), 3 across on tablets.
@@ -19,12 +20,38 @@ const collections = [
   { id: "men", label: "Men", slugs: new Set(menProducts.map((p) => p.slug)) },
 ];
 
-const priceRanges = [
-  { id: "under-100", label: "Under $100", min: 0, max: 100 },
-  { id: "100-300", label: "$100 – $300", min: 100, max: 300 },
-  { id: "300-600", label: "$300 – $600", min: 300, max: 600 },
-  { id: "600-plus", label: "$600 and up", min: 600, max: Infinity },
-];
+// Price bands in the shopper's currency, on round numbers for each one.
+const bandEdges: Record<Currency, [number, number, number]> = {
+  GHS: [1500, 4500, 9000],
+  USD: [100, 300, 600],
+  GBP: [75, 250, 500],
+  EUR: [100, 300, 600],
+};
+/** The bands as numbers only, for matching products. */
+function priceBands(code: Currency) {
+  const [a, b, c] = bandEdges[code];
+  return [
+    { id: "band-1", min: 0, max: a },
+    { id: "band-2", min: a, max: b },
+    { id: "band-3", min: b, max: c },
+    { id: "band-4", min: c, max: Infinity },
+  ];
+}
+
+/** The bands with their labels, formatted once per currency. */
+const rangeCache = new Map<Currency, { id: string; label: string; min: number; max: number }[]>();
+function priceRanges(code: Currency) {
+  let ranges = rangeCache.get(code);
+  if (!ranges) {
+    const m = (n: number) => formatMoney(n, code);
+    ranges = priceBands(code).map((r) => ({
+      ...r,
+      label: r.min === 0 ? `Under ${m(r.max)}` : r.max === Infinity ? `${m(r.min)} and up` : `${m(r.min)} – ${m(r.max)}`,
+    }));
+    rangeCache.set(code, ranges);
+  }
+  return ranges;
+}
 
 const sorts: { id: Sort; label: string }[] = [
   { id: "featured", label: "Featured" },
@@ -36,14 +63,18 @@ const sorts: { id: Sort; label: string }[] = [
 type Filters = { collections: string[]; prices: string[]; onSale: boolean };
 const NONE: Filters = { collections: [], prices: [], onSale: false };
 
-function matches(p: Product, f: Filters) {
+function matches(p: Product, f: Filters, code: Currency) {
   const inCollection =
     f.collections.length === 0 ||
     collections.some((c) => f.collections.includes(c.id) && c.slugs.has(p.slug));
-  const inPrice =
-    f.prices.length === 0 ||
-    priceRanges.some((r) => f.prices.includes(r.id) && p.price >= r.min && p.price < r.max);
-  return inCollection && inPrice && (!f.onSale || p.compareAt !== undefined);
+  if (f.prices.length > 0) {
+    const price = convert(p.price, code);
+    const inPrice = priceBands(code).some(
+      (r) => f.prices.includes(r.id) && price >= r.min && price < r.max,
+    );
+    if (!inPrice) return false;
+  }
+  return inCollection && (!f.onSale || p.compareAt !== undefined);
 }
 
 const toggle = (list: string[], id: string) =>
@@ -98,7 +129,8 @@ function FilterPanel({
   setFilters: (f: Filters) => void;
 }) {
   // Counts show how many products each option would give, with the other filters applied.
-  const countWith = (next: Filters) => products.filter((p) => matches(p, next)).length;
+  const code = useCurrency();
+  const countWith = (next: Filters) => products.filter((p) => matches(p, next, code)).length;
 
   return (
     <div className="flex flex-col">
@@ -114,7 +146,7 @@ function FilterPanel({
         ))}
       </Section>
       <Section title="Price">
-        {priceRanges.map((r) => (
+        {priceRanges(code).map((r) => (
           <Check
             key={r.id}
             label={r.label}
@@ -146,13 +178,14 @@ export function FilterableProductGrid({ products }: { products: Product[] }) {
   const drawerRef = useRef<HTMLElement>(null);
   useFocusTrap(drawerRef, drawerOpen);
 
+  const code = useCurrency();
   const filtered = useMemo(() => {
-    const list = products.filter((p) => matches(p, filters));
+    const list = products.filter((p) => matches(p, filters, code));
     if (sort === "price-asc") return [...list].sort((a, b) => a.price - b.price);
     if (sort === "price-desc") return [...list].sort((a, b) => b.price - a.price);
     if (sort === "name") return [...list].sort((a, b) => a.name.localeCompare(b.name));
     return list;
-  }, [products, filters, sort]);
+  }, [products, filters, sort, code]);
 
   const active = [
     ...filters.collections.map((id) => ({
@@ -162,7 +195,7 @@ export function FilterableProductGrid({ products }: { products: Product[] }) {
     })),
     ...filters.prices.map((id) => ({
       key: `p-${id}`,
-      label: priceRanges.find((r) => r.id === id)!.label,
+      label: priceRanges(code).find((r) => r.id === id)!.label,
       remove: () => setFilters({ ...filters, prices: toggle(filters.prices, id) }),
     })),
     ...(filters.onSale

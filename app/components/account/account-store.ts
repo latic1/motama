@@ -40,6 +40,7 @@ export type Order = {
   status: OrderStatus;
   items: OrderItem[];
   shipping: number;
+  pricesIn?: "GHS";
   address: string;
   /** Sample orders are created with the account, until checkout exists. */
   sample: boolean;
@@ -54,15 +55,61 @@ export type Account = {
 type Saved = {
   accounts: Record<string, Account>;
   current: string | null;
+  /** Set once order amounts are in cedis. Older saves recorded them in the
+   * template's dollars (Kilentar demo items in pounds). */
+  pricesIn?: "GHS";
 };
 
 const KEY = "motama-account";
-const EMPTY: Saved = { accounts: {}, current: null };
+const EMPTY: Saved = { accounts: {}, current: null, pricesIn: "GHS" };
+
+// Converts an older save's recorded order amounts to cedis once, with the same
+// rule as the catalogue (data/products.ts), keeping what was actually charged
+// rather than repricing from today's catalogue.
+const toCedis = (amount: number, rate: number) => Math.round((amount * rate) / 10) * 10;
+function normalize(parsed: Partial<Saved> | null): Saved {
+  const accounts = parsed?.accounts ?? {};
+  const current = parsed?.current ?? null;
+  const amountsAreCedis = parsed?.pricesIn === "GHS";
+  const normalized = Object.fromEntries(
+    Object.entries(accounts).map(([key, a]) => [
+      key,
+      {
+        ...a,
+        orders: (a.orders ?? []).map((o) => ({
+          ...o,
+          ...(amountsAreCedis || o.pricesIn === "GHS"
+            ? {}
+            : {
+                shipping: toCedis(o.shipping, 15),
+                items: o.items.map((i) => ({
+                  ...i,
+                  price: toCedis(i.price, i.slug.startsWith("kilentar-") ? 19.6 : 15),
+                })),
+              }),
+          pricesIn: "GHS" as const,
+        })),
+      },
+    ]),
+  );
+  return { accounts: normalized, current, pricesIn: "GHS" };
+}
+
+function hasCurrencyMarkers(parsed: Partial<Saved> | null) {
+  return (
+    parsed?.pricesIn === "GHS" &&
+    Object.values(parsed.accounts ?? {}).every((account) =>
+      (account.orders ?? []).every((order) => order.pricesIn === "GHS"),
+    )
+  );
+}
 
 // The most recent checkout order, for the confirmation page. It holds a name,
 // address and phone number, so it lives in sessionStorage (cleared when the tab
 // closes) and is also cleared on sign-out, not kept for the next visitor.
-const LAST_ORDER_KEY = "motama-last-order";
+// "-v2": amounts in cedis; an older dollar copy under the old key is dropped.
+const LAST_ORDER_KEY = "motama-last-order-v2";
+const OLD_LAST_ORDER_KEY = "motama-last-order";
 let lastOrder: Order | null = null;
 
 let saved: Saved = EMPTY;
@@ -90,14 +137,16 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Saved & { lastOrder?: unknown };
-      saved = { accounts: parsed.accounts ?? {}, current: parsed.current ?? null };
-      // Older versions kept the last order here permanently: remove it.
-      if ("lastOrder" in parsed) localStorage.setItem(KEY, JSON.stringify(saved));
+      saved = normalize(parsed);
+      // Older versions kept the last order here permanently, or recorded
+      // amounts in dollars: save the cleaned-up copy.
+      if ("lastOrder" in parsed || !hasCurrencyMarkers(parsed)) localStorage.setItem(KEY, JSON.stringify(saved));
     }
   } catch {
     // Unreadable or blocked storage: start signed out.
   }
   try {
+    sessionStorage.removeItem(OLD_LAST_ORDER_KEY);
     const rawOrder = sessionStorage.getItem(LAST_ORDER_KEY);
     lastOrder = rawOrder ? (JSON.parse(rawOrder) as Order) : null;
   } catch {
@@ -117,7 +166,7 @@ function setLastOrder(order: Order | null) {
 }
 
 function commit(next: Saved) {
-  saved = next;
+  saved = normalize(next);
   try {
     localStorage.setItem(KEY, JSON.stringify(saved));
   } catch {
@@ -134,7 +183,14 @@ function subscribe(listener: () => void) {
     if (e.key !== KEY) return;
     try {
       const parsed = e.newValue ? (JSON.parse(e.newValue) as Saved) : EMPTY;
-      const next = { accounts: parsed.accounts ?? {}, current: parsed.current ?? null };
+      const next = normalize(parsed);
+      if (!hasCurrencyMarkers(parsed)) {
+        try {
+          localStorage.setItem(KEY, JSON.stringify(next));
+        } catch {
+          // Keep the normalized state in memory if storage is blocked.
+        }
+      }
       // Signed out or switched account in another tab: this tab's last order
       // belongs to the previous person, so drop it too.
       if (next.current !== saved.current) setLastOrder(null);
@@ -194,7 +250,7 @@ function sampleOrders(): Order[] {
       date: new Date(now - 34 * day).toISOString(),
       status: "Delivered",
       items: [line("smiling-woman-hoodie", "UK 12")],
-      shipping: 5,
+      shipping: 80,
       address: "",
       sample: true,
     },
@@ -303,6 +359,12 @@ export const accounts = {
 
 export const orderTotal = (o: Order) =>
   o.items.reduce((n, i) => n + i.price * i.qty, 0) + o.shipping;
+
+/** An order's lines and shipping as [cedis, qty] pairs, for <Price items>. */
+export const orderLines = (o: Order, withShipping = true): [number, number][] => [
+  ...o.items.map((i): [number, number] => [i.price, i.qty]),
+  ...(withShipping ? [[o.shipping, 1] as [number, number]] : []),
+];
 
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });

@@ -58,7 +58,7 @@ export function SignInForm() {
       intro="Welcome back. Sign in to see your orders, addresses and details."
       footer={
         <>
-          New to Motama?{" "}
+          New to Mottama?{" "}
           <Link href="/account/register" className="font-medium text-black underline underline-offset-4">
             Create an account
           </Link>

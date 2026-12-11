@@ -3,7 +3,7 @@ import { ForgotPasswordForm } from "../../components/account/AuthForms";
 import { SiteShell } from "../../components/SiteShell";
 
 export const metadata: Metadata = {
-  title: "Reset password - Motama",
+  title: "Reset password - Mottama",
   robots: { index: false },
 };
 

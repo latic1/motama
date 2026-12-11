@@ -34,7 +34,7 @@ export function TheClothContent() {
       <StoryHero
         image="female-weaver-1"
         title="Handwoven, strip by strip"
-        intro="The cloth behind every Motama piece is woven by hand in northern Ghana, the same cloth used for generations to make the fugu smock."
+        intro="The cloth behind every Mottama piece is woven by hand in northern Ghana, the same cloth used for generations to make the fugu smock."
       />
 
       <section className="gutter w-full py-16 md:py-24">

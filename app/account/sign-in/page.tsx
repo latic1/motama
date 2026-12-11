@@ -3,7 +3,7 @@ import { SignInForm } from "../../components/account/AuthForms";
 import { SiteShell } from "../../components/SiteShell";
 
 export const metadata: Metadata = {
-  title: "Sign in - Motama",
+  title: "Sign in - Mottama",
   robots: { index: false },
 };
 

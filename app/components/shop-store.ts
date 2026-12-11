@@ -17,10 +17,11 @@ type Saved = { cart: CartItem[]; favourites: string[]; recentlyViewed: string[] 
 export type Panel = "search" | "cart" | null;
 type State = Saved & { panel: Panel };
 
-// Spelled like the brand and the account key ("motama-account"). Keep it fixed:
-// renaming it again would empty everyone's cart and favourites.
+// The brand is now spelled "Mottama", but this key, "motama-account" and
+// "motama-currency" keep the old spelling on purpose. Keep them fixed:
+// renaming them would empty everyone's cart, favourites, account and currency.
 const KEY = "motama-shop";
-/** Earlier, misspelt key: read once and moved to KEY. */
+/** An earlier key: read once and moved to KEY. */
 const LEGACY_KEY = "mottama-shop";
 const EMPTY: State = { cart: [], favourites: [], recentlyViewed: [], panel: null };
 const RECENT_LIMIT = 8;

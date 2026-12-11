@@ -16,7 +16,7 @@ export function TheWeaversContent() {
       <StoryHero
         image="female-weaver-2"
         title="The women behind the cloth"
-        intro="Every Motama piece starts with a women's weaving group in northern Ghana. Their hands, their looms and their skill make the cloth we design with."
+        intro="Every Mottama piece starts with a women's weaving group in northern Ghana. Their hands, their looms and their skill make the cloth we design with."
       />
 
       {facts.length > 0 && (
@@ -76,7 +76,7 @@ export function TheWeaversContent() {
           { label: "How the cloth is made", href: "/the-cloth" },
         ]}
       >
-        When you wear Motama, you carry the work of the women who wove it.
+        When you wear Mottama, you carry the work of the women who wove it.
       </PhotoStatement>
 
       <NextPages

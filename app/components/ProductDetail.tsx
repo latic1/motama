@@ -2,16 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { productImage, type Product, type ProductDetails } from "../data/products";
+import type { ChartId } from "../data/size-chart";
 import { FavouriteButton } from "./FavouriteButton";
-import { CalendarIcon, PackageIcon, ShieldCheckIcon } from "./icons";
+import { PackageIcon, ShieldCheckIcon } from "./icons";
 import { PaymentBadges } from "./PaymentBadges";
 import { MAX_QTY, shop } from "./shop-store";
 import { SizeChartModal } from "./SizeChartModal";
-import { formatPrice } from "../lib/format";
+import { Price } from "./Price";
 
-const price = formatPrice;
 
 export function ProductDetail({
   product,
@@ -20,7 +20,7 @@ export function ProductDetail({
   pairings,
 }: {
   product: Product;
-  details: { category: ProductDetails["category"]; sizes: string[]; demoCredit?: string };
+  details: { category: ProductDetails["category"]; sizes: string[]; chart: ChartId; demoCredit?: string };
   images: string[];
   /** "Complete the look" products. */
   pairings: Product[];
@@ -57,7 +57,8 @@ export function ProductDetail({
   return (
     <section className="page-x flex flex-col gap-8 pt-2 pb-10 md:flex-row md:gap-8 md:px-6 md:py-10 xl:gap-10 xl:p-10">
       {/* Gallery */}
-      <div className="flex flex-col gap-6 md:min-w-0 md:flex-1 md:gap-10">
+      {/* Photos stay in view while the details column scrolls past them */}
+      <div className="flex flex-col gap-6 md:sticky md:top-[104px] md:min-w-0 md:flex-1 md:gap-10 md:self-start">
         <div className="flex flex-col gap-2 md:flex-row-reverse">
           <div className="relative h-[506px] w-full overflow-hidden md:flex-1 md:rounded-[10px] xl:h-[600px]">
             <Image
@@ -87,9 +88,9 @@ export function ProductDetail({
           </div>
           <div className="flex flex-col gap-2">
             <div className="flex gap-5 text-2xl leading-[1.4] font-semibold">
-              <span className="text-sale">{price(product.price)}</span>
+              <span className="text-sale"><Price amount={product.price} /></span>
               {product.compareAt && (
-                <s className="text-muted">{price(product.compareAt)}</s>
+                <s className="text-muted"><Price amount={product.compareAt} /></s>
               )}
             </div>
             <p className="text-base leading-[1.4] font-medium text-stock">In stock</p>
@@ -98,8 +99,7 @@ export function ProductDetail({
           <hr className="border-surface" />
 
           <div className="flex flex-col gap-4">
-            <OptionGroup
-              label="Size"
+            <SizeSelect
               options={details.sizes}
               value={size}
               onChange={setSize}
@@ -213,24 +213,86 @@ export function ProductDetail({
           </div>
         </div>
 
-        <hr className="border-surface" />
-
-        <div className="flex flex-col gap-3 text-sm leading-[1.6] text-stock">
-          <p className="flex items-center gap-2.5">
-            <PackageIcon className="size-6 shrink-0" />
-            Estimated Delivery: Within 3 days
-          </p>
-          <p className="flex items-center gap-2.5">
-            <CalendarIcon className="size-6 shrink-0" />
-            Delivery date: January 7-11
-          </p>
-        </div>
+        <DeliveryPanel />
 
         {pairings.length > 0 && <CompleteTheLook products={pairings} />}
       </div>
 
-      <SizeChartModal open={sizeChartOpen} onClose={closeSizeChart} />
+      <SizeChartModal
+        open={sizeChartOpen}
+        onClose={closeSizeChart}
+        chart={details.chart}
+        sizes={details.sizes}
+        selected={size}
+        onSelect={setSize}
+      />
     </section>
+  );
+}
+
+// Standard delivery: 1 to 3 working days (see the shipping policy).
+const dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Accra" });
+function addWorkingDays(from: Date, days: number) {
+  const d = new Date(from);
+  while (days > 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) days--;
+  }
+  return d;
+}
+let arrivalCache: { day: string; text: string } | null = null;
+/** "Fri 12 Dec – Tue 16 Dec", worked out in the browser (today's date isn't known when the page is built). */
+function getArrival() {
+  const now = new Date();
+  const day = now.toISOString().slice(0, 10);
+  if (arrivalCache?.day !== day) {
+    arrivalCache = { day, text: `${dayFmt.format(addWorkingDays(now, 1))} – ${dayFmt.format(addWorkingDays(now, 3))}` };
+  }
+  return arrivalCache.text;
+}
+const noSubscribe = () => () => {};
+
+function DeliveryPanel() {
+  const arrival = useSyncExternalStore(noSubscribe, getArrival, () => null);
+  return (
+    <div className="divide-y divide-black/10 rounded-[2px] border border-black/10 text-sm leading-[1.5]">
+      <div className="flex gap-3 p-4">
+        <PackageIcon className="mt-0.5 size-5 shrink-0" />
+        <div className="flex flex-col gap-0.5">
+          <p className="font-medium">
+            {arrival ? (
+              <>
+                Arrives <span className="whitespace-nowrap">{arrival}</span>
+              </>
+            ) : (
+              "Arrives within 3 working days"
+            )}
+          </p>
+          <p className="text-muted">Order before 2pm on a working day and we pack it the same day.</p>
+        </div>
+      </div>
+      <div className="flex gap-3 p-4">
+        <ReturnIcon className="mt-0.5 size-5 shrink-0" />
+        <div className="flex flex-col gap-0.5">
+          <p className="font-medium">Not the right fit?</p>
+          <p className="text-muted">
+            Send it back unworn with the tags on.{" "}
+            <Link href="/returns" className="text-black underline underline-offset-4 hover:text-sale">
+              Returns policy
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReturnIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </svg>
   );
 }
 
@@ -259,8 +321,8 @@ function CompleteTheLook({ products }: { products: Product[] }) {
                   {p.name}
                 </span>
                 <span className="flex gap-1.5 text-sm">
-                  {p.compareAt && <s className="text-muted">{price(p.compareAt)}</s>}
-                  <span className="font-semibold text-sale">{price(p.price)}</span>
+                  {p.compareAt && <s className="text-muted"><Price amount={p.compareAt} /></s>}
+                  <span className="font-semibold text-sale"><Price amount={p.price} /></span>
                 </span>
               </div>
               <span aria-hidden className="text-lg transition-transform group-hover:translate-x-1">
@@ -274,14 +336,12 @@ function CompleteTheLook({ products }: { products: Product[] }) {
   );
 }
 
-function OptionGroup({
-  label,
+function SizeSelect({
   options,
   value,
   onChange,
   action,
 }: {
-  label: string;
   options: string[];
   value: string;
   onChange: (v: string) => void;
@@ -289,25 +349,33 @@ function OptionGroup({
   action?: React.ReactNode;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-col gap-2.5">
-      <div className="mb-2.5 flex items-center justify-between">
-        <p className="text-sm leading-[1.4] uppercase">{label}</p>
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center justify-between">
+        <label htmlFor="size" className="text-sm leading-[1.4] uppercase">
+          Size
+        </label>
         {action}
       </div>
-      <div className="flex flex-wrap gap-2.5">
-        {options.map((o) => (
-          <button
-            key={o}
-            type="button"
-            aria-pressed={o === value}
-            onClick={() => onChange(o)}
-            className={`h-[33px] cursor-pointer rounded-[2px] px-4 text-sm leading-[1.2] ring-[0.8px] ring-black transition-colors ring-inset ${
-              o === value ? "bg-black text-white" : "bg-white text-black hover:bg-surface"
-            }`}
-          >
-            {o}
-          </button>
-        ))}
+      <div className="relative">
+        <select
+          id="size"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-10 w-full cursor-pointer appearance-none rounded-[2px] bg-white pr-10 pl-3 text-sm ring-[0.8px] ring-black outline-none ring-inset focus-visible:ring-2"
+        >
+          {options.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+        <svg
+          viewBox="0 0 16 16"
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-3.5 size-3 -translate-y-1/2"
+        >
+          <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </div>
     </div>
   );

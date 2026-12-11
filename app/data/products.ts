@@ -111,11 +111,21 @@ const catalog = {
 
 type Slug = keyof typeof catalog;
 
+// SAMPLE prices: the template's catalogue is priced in US dollars and the
+// Kilentar demo in pounds. Prices are kept in Ghana cedis (shown in other
+// currencies by lib/currency), so convert them once here, rounded to GH₵10.
+// Real products get their cedi prices from the admin.
+const inCedis = (rate: number) => (p: Omit<Product, "slug"> & { slug: string }): Product => ({
+  ...p,
+  price: Math.round((p.price * rate) / 10) * 10,
+  compareAt: p.compareAt && Math.round((p.compareAt * rate) / 10) * 10,
+});
+
 const pick = (slugs: Slug[]): Product[] =>
-  slugs.map((slug) => ({ slug, ...catalog[slug] }));
+  slugs.map((slug) => inCedis(15)({ slug, ...catalog[slug] }));
 
 export const allProducts = [
-  ...demoProducts, // DEMO (Kilentar)
+  ...demoProducts.map(inCedis(19.6)), // DEMO (Kilentar)
   ...pick([
     "young-woman-colorful-jacket",
     "young-man-vibrant-jacket",
@@ -184,7 +194,7 @@ export type ProductDetails = {
   category: string;
   /** Extra gallery photos in /images/products/gallery, after the main photo. */
   galleryCount: number;
-  /** Only set if this piece doesn't come in the usual UK 6–18 range. */
+  /** Only set if this piece doesn't come in the usual range (women UK 6–18, men UK 36–46). */
   sizes?: string[];
   description: string;
   /** Model fit note, shown in italics after the description. */
@@ -275,6 +285,26 @@ export const defaultSizes = [
   "UK 18",
 ];
 
+// Men's pieces come in chest sizes (see menSizeChart in size-chart.ts).
+export const defaultMenSizes = ["UK 36", "UK 38", "UK 40", "UK 42", "UK 44", "UK 46"];
+
+const menSlugs = new Set<string>([
+  "minimalist-fashion-outfit",
+  "man-white-tshirt",
+  "young-man-casual",
+  "young-man-streetwear",
+  "pink-suit-men",
+  "model-floral-shirt",
+  "young-man-vibrant-jacket",
+]);
+
+/** Which size chart a product uses. */
+export const chartFor = (slug: string): "women" | "men" => (menSlugs.has(slug) ? "men" : "women");
+
+/** The sizes a product comes in: its own list, or the usual range for its chart. */
+export const sizesFor = (slug: string) =>
+  getDetails(slug)?.sizes ?? (chartFor(slug) === "men" ? defaultMenSizes : defaultSizes);
+
 export const defaultCare = [
   "Machine wash cold on a gentle cycle with similar colours.",
   "Do not bleach or tumble dry.",
@@ -289,7 +319,7 @@ export const sharedFaqs: Faq[] = [
   },
   {
     q: "Can I return it if it doesn't fit?",
-    a: "Yes. You have 60 days to return unworn items with their tags attached, and returns are free for Motama Members.",
+    a: "Yes. You have 60 days to return unworn items with their tags attached, and returns are free for Mottama Members.",
   },
   {
     q: "I'm between two sizes. Which should I choose?",
@@ -305,7 +335,7 @@ export function getCompleteTheLook(slug: string): Product[] {
 }
 
 export const homeProducts = [
-  ...demoProducts, // DEMO (Kilentar)
+  ...demoProducts.map(inCedis(19.6)), // DEMO (Kilentar)
   ...pick([
     "young-woman-colorful-jacket",
     "young-man-vibrant-jacket",
@@ -331,7 +361,7 @@ export const homeProducts = [
 ];
 
 export const womenProducts = [
-  ...demoProducts, // DEMO (Kilentar)
+  ...demoProducts.map(inCedis(19.6)), // DEMO (Kilentar)
   ...pick([
     "woman-sophisticated-outfit",
     "minimalist-fashion-models",
@@ -354,12 +384,4 @@ export const womenProducts = [
   ]),
 ];
 
-export const menProducts = pick([
-  "minimalist-fashion-outfit",
-  "man-white-tshirt",
-  "young-man-casual",
-  "young-man-streetwear",
-  "pink-suit-men",
-  "model-floral-shirt",
-  "young-man-vibrant-jacket",
-]);
+export const menProducts = pick([...menSlugs] as Slug[]);

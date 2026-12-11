@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "./account/account-store";
+import { CurrencyChips, CurrencySwitcher } from "./CurrencySwitcher";
 import { CartIcon, HeartIcon, SearchIcon, UserIcon } from "./icons";
 import { Logo } from "./Logo";
 import { shop, useShop } from "./shop-store";
@@ -146,6 +147,7 @@ export function Header() {
         </div>
 
         <div className="flex items-center md:gap-2.5">
+          <CurrencySwitcher />
           <button
             type="button"
             aria-label="Search"
@@ -259,8 +261,12 @@ function MenuPanel({ onNavigate }: { onNavigate: () => void }) {
         </ul>
       </div>
 
+      <div className="md:hidden">
+        <CurrencyChips />
+      </div>
+
       <div className="flex flex-col gap-2.5 md:w-[440px]">
-        <p className="text-xl leading-[1.4]">Motama&apos;s store</p>
+        <p className="text-xl leading-[1.4]">Mottama&apos;s store</p>
         <div className="relative h-[178px] w-full overflow-hidden md:h-[190px]">
           <Image
             src="/images/store.jpg"

@@ -12,14 +12,14 @@ export function OurStoryContent() {
       <StoryHero
         image="tongo-hills"
         title="Woven in the north of Ghana"
-        intro="Motama makes clothes from cloth handwoven by women in northern Ghana, carrying a centuries-old craft into pieces made for today."
+        intro="Mottama makes clothes from cloth handwoven by women in northern Ghana, carrying a centuries-old craft into pieces made for today."
       />
 
       <section className="gutter w-full py-16 md:py-24">
         <div className="page-x flex flex-col items-center gap-6 text-center">
           <p className="text-sm font-medium tracking-[0.12em] uppercase">Our name</p>
           <p className="max-w-[820px] text-[28px] leading-[1.3] tracking-[-0.02em] md:text-[36px]">
-            Motama takes its name from{" "}
+            Mottama takes its name from{" "}
             <span className="font-logo text-[1.15em] italic">{brand.nameOrigin}</span>, a word
             from the north of Ghana, where every length of our cloth is woven.
             {brand.nameMeaning && <> It means {brand.nameMeaning}.</>}
@@ -54,12 +54,12 @@ export function OurStoryContent() {
         reverse
       >
         <p>
-          In the north, weaving is largely women&apos;s work. Every Motama piece begins on the
+          In the north, weaving is largely women&apos;s work. Every Mottama piece begins on the
           looms of {weavingGroup.name || "a women's weaving group"}
           {groupPlace}, who weave the cloth for us to design and tailor.
         </p>
         <p>
-          Working closely with the women who make our cloth is at the heart of Motama. Their
+          Working closely with the women who make our cloth is at the heart of Mottama. Their
           skill sets our standard, and every piece you buy supports their craft.
         </p>
         <Link href="/the-weavers" className="self-start text-black underline underline-offset-4">

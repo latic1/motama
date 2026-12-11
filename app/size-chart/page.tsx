@@ -3,7 +3,7 @@ import { SiteShell } from "../components/SiteShell";
 import { SizeChartContent } from "../components/SizeChartContent";
 
 export const metadata: Metadata = {
-  title: "Size chart - Motama",
+  title: "Size chart - Mottama",
 };
 
 export default function SizeChartPage() {
