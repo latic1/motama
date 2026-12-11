@@ -1,9 +1,7 @@
-// Sample data for the admin preview. Products, policies, story and size chart
-// come from the shop's current files in app/data; orders and customers are
-// invented so the screens have something to show. None of it is real.
+// Sample data for the admin preview, used until the database's records load.
+// Products come from the shop's files in app/data, content from the shop's
+// built-in wording; orders and customers are invented. None of it is real.
 
-import { CONTACT_EMAIL, SOCIAL_LINKS } from "../../data/contact";
-import { infoPages } from "../../data/info-pages";
 import {
   allProducts,
   defaultSizes,
@@ -12,8 +10,8 @@ import {
   productPhotos,
   womenProducts,
 } from "../../data/products";
-import { measuringTips, sizeChart } from "../../data/size-chart";
-import { brand, commitments, founder, weavingGroup } from "../../data/story";
+import { defaultContent } from "../../lib/content-defaults";
+import { DEFAULT_RATES } from "../../lib/rates";
 import type {
   AdminProduct,
   AdminState,
@@ -189,7 +187,7 @@ const plans: OrderPlan[] = [
   [2, [16], "delivered", "paid", 22],
 ];
 
-const rates = { GHS: 1, USD: 15.4, GBP: 19.6, EUR: 16.7 };
+const rates = DEFAULT_RATES.cedisPer;
 
 const orders: Order[] = plans.map(([ci, itemIdx, stage, pay, daysAgo, cancelled], i) => {
   const c = customers[ci];
@@ -246,77 +244,23 @@ const orders: Order[] = plans.map(([ci, itemIdx, stage, pay, daysAgo, cancelled]
   };
 });
 
-const lines = (paragraphs?: string[]) => paragraphs ?? [];
-
 export function seed(): AdminState {
   return {
-    version: 1,
+    version: 2,
     products,
     collections,
     orders,
     customers,
-    policies: infoPages.map((p) => ({
-      slug: p.slug,
-      title: p.title,
-      intro: p.intro,
-      sections: p.sections.map((s) => ({
-        heading: s.heading,
-        paragraphs: lines("paragraphs" in s ? s.paragraphs : undefined),
-        list: lines("list" in s ? s.list : undefined),
-      })),
-      updatedAt: "2026-11-20T09:00:00Z",
-    })),
-    sizeCharts: {
-      women: sizeChart.map((r) => ({ label: r.label, uk: r.uk, us: r.us, bust: r.bust[0], waist: r.waist[0], hips: r.hips[0] })),
-      men: [],
-      tips: measuringTips,
-    },
-    home: {
-      heroImage: "/images/hero-striped-woven.webp",
-      heroAlt: "Three women in striped handwoven outfits standing on rocks in a desert at sunset",
-      sections: [
-        { id: "hero", label: "Large photo", visible: true },
-        { id: "products", label: "Products", visible: true },
-        { id: "collections", label: "Our collections", visible: true },
-        { id: "new", label: "New collection", visible: true },
-        { id: "perks", label: "Perks (delivery, returns…)", visible: true },
-      ],
-      newCollectionLabel: "SOON",
-      perks: [
-        { title: "Ship It Free", body: "Free standard delivery on orders over $50." },
-        { title: "Money-Back Guarantee", body: "Not right? Return it within 60 days." },
-        { title: "24/7 Customer Support", body: "We're here whenever you need us." },
-        { title: "Safe Checkout", body: "Every payment is encrypted." },
-      ],
-    },
-    story: {
-      nameOrigin: brand.nameOrigin,
-      nameMeaning: brand.nameMeaning,
-      groupName: weavingGroup.name,
-      groupLocation: weavingGroup.location,
-      groupMembers: weavingGroup.members,
-      groupSince: weavingGroup.since,
-      founderName: founder.name,
-      founderRole: founder.role,
-      founderStory: founder.story.join("\n\n"),
-      commitments: commitments.map((c) => ({ ...c })),
-    },
-    site: {
-      email: CONTACT_EMAIL,
-      phone: "",
-      whatsapp: "",
-      announcement: { on: false, text: "" },
-      socials: { ...SOCIAL_LINKS },
-    },
+    // The shop's built-in wording, as the shop shows it until the owner saves their own.
+    ...defaultContent(),
     settings: {
       currencies: [
         { code: "USD", rate: rates.USD, override: null, roundTo: 1 },
         { code: "GBP", rate: rates.GBP, override: null, roundTo: 1 },
         { code: "EUR", rate: rates.EUR, override: null, roundTo: 1 },
       ],
-      bufferPercent: 3,
-      autoRates: true,
-      ratesUpdatedAt: "2026-12-04T06:00:00Z",
+      bufferPercent: DEFAULT_RATES.bufferPercent,
+      ratesUpdatedAt: null,
       zones: [
         { id: "z-north", name: "Tamale and Northern", abroad: false, places: ["Northern", "Savannah", "North East"], price: 30, freeOver: 1500, time: "1–2 days", dutiesPercent: 0 },
         { id: "z-accra", name: "Accra and Tema", abroad: false, places: ["Greater Accra"], price: 60, freeOver: 1500, time: "2–3 days", dutiesPercent: 0 },

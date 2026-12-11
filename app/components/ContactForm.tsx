@@ -1,13 +1,18 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CONTACT_EMAIL } from "../data/contact";
 import { Field, PrimaryButton, textareaClass } from "./account/fields";
+import { useSiteInfo } from "./ShopContent";
 
 // There is no mail server yet, so the form opens the visitor's own email app
-// with the message filled in, addressed to CONTACT_EMAIL.
+// with the message filled in, addressed to the shop's email (Admin → Content →
+// Contact and social). WhatsApp and phone are offered too when they're set.
 export function ContactForm() {
   const [opened, setOpened] = useState(false);
+  const { email: CONTACT_EMAIL, whatsapp, phone } = useSiteInfo();
+  const digits = (n: string) => n.replace(/[^\d]/g, "");
+  // wa.me needs the country code: a local Ghana number (024…) becomes 23324….
+  const waNumber = digits(whatsapp).replace(/^0/, "233");
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,6 +31,29 @@ export function ContactForm() {
   };
 
   return (
+    <>
+      {(waNumber || digits(phone)) && (
+        <div className="flex flex-wrap gap-3">
+          {waNumber && (
+            <a
+              href={`https://wa.me/${waNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-[2px] bg-black px-6 py-3 text-sm font-medium text-white transition-opacity hover:opacity-85"
+            >
+              Chat on WhatsApp ↗
+            </a>
+          )}
+          {digits(phone) && (
+            <a
+              href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+              className="rounded-[2px] px-6 py-3 text-sm font-medium ring-1 ring-black ring-inset transition-colors hover:bg-black hover:text-white"
+            >
+              Call {phone}
+            </a>
+          )}
+        </div>
+      )}
     <form
       onSubmit={onSubmit}
       className="flex flex-col gap-5 rounded-[10px] bg-surface p-6 md:p-8"
@@ -54,5 +82,6 @@ export function ContactForm() {
         </p>
       )}
     </form>
+    </>
   );
 }

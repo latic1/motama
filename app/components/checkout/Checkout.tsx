@@ -8,6 +8,7 @@ import type { CustomerOrder, CustomerProfile, SavedAddress } from "../../lib/acc
 import { formatAddress } from "../../lib/account-types";
 import { cartItemProblem, mainImage } from "../../lib/catalog-types";
 import { useCurrency } from "../../lib/currency";
+import { useShopRates } from "../ShopContent";
 import { deliveryCharge, zoneFor, type ShopZone } from "../../lib/delivery-types";
 import { placeOrder } from "../../lib/order-actions";
 import { AddressFields, readAddress } from "../account/AccountPages";
@@ -79,6 +80,7 @@ export function Checkout({
   );
   const { getProduct } = useShopCatalog();
   const currency = useCurrency();
+  const rates = useShopRates();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -118,6 +120,7 @@ export function Checkout({
         items: ordered.map((i) => ({ slug: i.slug, size: i.size, qty: i.qty, note: i.note })),
         address: chosen ? { id: chosen.id } : { new: readAddress(d), save: d.get("saveAddress") === "on" },
         currency,
+        shownRate: rates.cedisPer[currency],
         expectedTotalPesewas: totalPesewas,
       });
       if (!result.ok) {

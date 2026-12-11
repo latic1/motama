@@ -20,7 +20,8 @@ import {
   useDraft,
 } from "../_components/ui";
 import { longDate } from "../_lib/format";
-import { admin, useAdmin } from "../_lib/store";
+import { getHomePhotoUploadLink, saveHome, savePolicy, saveSite, saveSizeCharts, saveStory } from "../_lib/content-actions";
+import { useAdmin } from "../_lib/store";
 import type { AdminState, ChartRow, PolicySection } from "../_lib/types";
 
 const back = { href: "/admin/content", label: "Content" };
@@ -68,7 +69,7 @@ export function ContentHub() {
             href: "/admin/content/size-charts",
             title: "Size charts",
             hint: "Women's and men's measurements, and how to measure",
-            aside: sizeCharts.men.length === 0 ? <Badge tone="action">Men&apos;s is empty</Badge> : undefined,
+            aside: sizeCharts.men.rows.length === 0 ? <Badge tone="action">Men&apos;s is empty</Badge> : undefined,
           },
           { href: "/admin/content/home", title: "Home page", hint: "Big photo, sections, perks" },
           {
@@ -178,17 +179,9 @@ function PolicyForm({ slug }: { slug: string }) {
         dirty={dirty}
         onDiscard={discard}
         saveLabel="Publish changes"
-        onSave={() => {
-          const clean = {
-            ...p,
-            sections: p.sections.map((s) => ({
-              ...s,
-              paragraphs: s.paragraphs.map((x) => x.trim()).filter(Boolean),
-              list: s.list.map((x) => x.trim()).filter(Boolean),
-            })),
-            updatedAt: new Date().toISOString(),
-          };
-          admin.update((st) => ({ ...st, policies: st.policies.map((x) => (x.slug === p.slug ? clean : x)) }));
+        onSave={async () => {
+          const result = await savePolicy(p);
+          if (!result.ok) return result.error;
         }}
       />
     </div>
@@ -203,8 +196,10 @@ export function SizeChartsEditor() {
   const { sizeCharts } = useAdmin();
   const { draft, setDraft, dirty, discard } = useDraft(sizeCharts);
   const [which, setWhich] = useState<"women" | "men">("women");
-  const rows = draft[which];
-  const setRows = (next: ChartRow[]) => setDraft({ ...draft, [which]: next });
+  const rows = draft[which].rows;
+  const tips = draft[which].tips;
+  const setRows = (next: ChartRow[]) => setDraft({ ...draft, [which]: { ...draft[which], rows: next } });
+  const setTips = (next: typeof tips) => setDraft({ ...draft, [which]: { ...draft[which], tips: next } });
   const setRow = (i: number, patch: Partial<ChartRow>) => setRows(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   const num = (v: string) => Number(v.replace(/[^\d.]/g, "")) || 0;
 
@@ -217,8 +212,8 @@ export function SizeChartsEditor() {
           value={which}
           onChange={setWhich}
           options={[
-            { value: "women", label: "Women", count: draft.women.length },
-            { value: "men", label: "Men", count: draft.men.length },
+            { value: "women", label: "Women", count: draft.women.rows.length },
+            { value: "men", label: "Men", count: draft.men.rows.length },
           ]}
         />
         <Card title={which === "women" ? "Women's sizes" : "Men's sizes"} aside={<span className="text-[13px] text-muted">Body measurements in inches; cm are worked out</span>}>
@@ -269,16 +264,35 @@ export function SizeChartsEditor() {
             Add a size
           </button>
         </Card>
-        <Card title="How to measure" aside={<span className="text-[13px] text-muted">Shared by both charts</span>}>
-          {draft.tips.map((t, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[160px_1fr]">
-              <TextField label="Measurement" value={t.name} onChange={(e) => setDraft({ ...draft, tips: draft.tips.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)) })} />
-              <TextField label="How" value={t.how} onChange={(e) => setDraft({ ...draft, tips: draft.tips.map((x, k) => (k === i ? { ...x, how: e.target.value } : x)) })} />
+        <Card title="How to measure" aside={<span className="text-[13px] text-muted">For the {which === "women" ? "women's" : "men's"} chart</span>}>
+          {tips.map((t, i) => (
+            <div key={i} className="grid items-end gap-2 sm:grid-cols-[160px_1fr_auto]">
+              <TextField label="Measurement" value={t.name} onChange={(e) => setTips(tips.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} />
+              <TextField label="How" value={t.how} onChange={(e) => setTips(tips.map((x, k) => (k === i ? { ...x, how: e.target.value } : x)))} />
+              <MoveButtons
+                i={i}
+                length={tips.length}
+                name={t.name || "this tip"}
+                onMove={(to) => setTips(swap(tips, i, to))}
+                onRemove={() => setTips(tips.filter((_, k) => k !== i))}
+              />
             </div>
           ))}
+          <button type="button" className={`${btn.secondary} self-start`} onClick={() => setTips([...tips, { name: "", how: "" }])}>
+            <PlusIcon className="size-5" />
+            Add a tip
+          </button>
         </Card>
       </div>
-      <SaveBar dirty={dirty} onDiscard={discard} saveLabel="Publish changes" onSave={() => admin.update((s) => ({ ...s, sizeCharts: draft }))} />
+      <SaveBar
+        dirty={dirty}
+        onDiscard={discard}
+        saveLabel="Publish changes"
+        onSave={async () => {
+          const result = await saveSizeCharts(draft);
+          if (!result.ok) return result.error;
+        }}
+      />
     </>
   );
 }
@@ -289,7 +303,26 @@ export function HomeEditor() {
   const { home } = useAdmin();
   const { draft: h, setDraft, dirty, discard } = useDraft(home);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const set = <K extends keyof AdminState["home"]>(k: K, v: AdminState["home"][K]) => setDraft({ ...h, [k]: v });
+
+  // Straight to photo storage; the shop only shows it once the page is published.
+  const upload = async (file: File) => {
+    setPhotoError("");
+    setUploading(true);
+    try {
+      const link = await getHomePhotoUploadLink(file.type, file.size);
+      if (!link.ok) return setPhotoError(link.error);
+      const put = await fetch(link.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+      if (!put.ok) throw new Error(String(put.status));
+      setDraft((d) => ({ ...d, heroImage: link.url }));
+    } catch {
+      setPhotoError("Couldn't upload the photo. Check your connection and try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <>
@@ -297,7 +330,7 @@ export function HomeEditor() {
       <div className="flex flex-col gap-4 md:gap-6">
         <Card title="Big photo">
           <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[2px] bg-surface md:aspect-[2.3/1]">
-            <Image src={h.heroImage} alt={h.heroAlt} fill sizes="(min-width: 1024px) 800px, 100vw" unoptimized={h.heroImage.startsWith("blob:")} className="object-cover" />
+            <Image src={h.heroImage} alt={h.heroAlt} fill sizes="(min-width: 1024px) 800px, 100vw" className="object-cover" />
           </div>
           <input
             ref={fileRef}
@@ -307,13 +340,18 @@ export function HomeEditor() {
             tabIndex={-1}
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) set("heroImage", URL.createObjectURL(f));
+              if (f) upload(f);
               e.target.value = "";
             }}
           />
-          <button type="button" className={`${btn.secondary} self-start`} onClick={() => fileRef.current?.click()}>
-            Change photo
+          <button type="button" className={`${btn.secondary} self-start`} disabled={uploading} onClick={() => fileRef.current?.click()}>
+            {uploading ? "Uploading…" : "Change photo"}
           </button>
+          {photoError && (
+            <p role="alert" className="text-sm text-sale">
+              {photoError}
+            </p>
+          )}
           <TextArea
             label="Describe the photo"
             rows={2}
@@ -342,8 +380,8 @@ export function HomeEditor() {
         </Card>
         <Card title="Perks">
           <p className="-mt-2 text-[14px] text-muted">
-            The four promises above the footer on most pages. Only promise what you do: the samples mention 24/7 support and
-            free shipping over $50.
+            The four promises above the footer on most pages. Only promise what you do: the samples mention free delivery,
+            money back and 24/7 support. Leave a perk empty to hide it.
           </p>
           {h.perks.map((pk, i) => (
             <div key={i} className="grid gap-2 border-b border-black/10 pb-4 last:border-0 last:pb-0 sm:grid-cols-[220px_1fr]">
@@ -353,7 +391,17 @@ export function HomeEditor() {
           ))}
         </Card>
       </div>
-      <SaveBar dirty={dirty} onDiscard={discard} saveLabel="Publish changes" onSave={() => admin.update((s) => ({ ...s, home: h }))} />
+      <SaveBar
+        dirty={dirty}
+        onDiscard={discard}
+        saveLabel="Publish changes"
+        extra={uploading ? <span className="text-sm text-muted">Wait for the photo to upload</span> : undefined}
+        onSave={async () => {
+          if (uploading) return "Wait for the photo to finish uploading.";
+          const result = await saveHome(h);
+          if (!result.ok) return result.error;
+        }}
+      />
     </>
   );
 }
@@ -429,7 +477,15 @@ export function StoryEditor() {
           </button>
         </Card>
       </div>
-      <SaveBar dirty={dirty} onDiscard={discard} saveLabel="Publish changes" onSave={() => admin.update((st) => ({ ...st, story: s }))} />
+      <SaveBar
+        dirty={dirty}
+        onDiscard={discard}
+        saveLabel="Publish changes"
+        onSave={async () => {
+          const result = await saveStory(s);
+          if (!result.ok) return result.error;
+        }}
+      />
     </>
   );
 }
@@ -493,7 +549,15 @@ export function SiteEditor() {
           </div>
         </Card>
       </div>
-      <SaveBar dirty={dirty} onDiscard={discard} saveLabel="Publish changes" onSave={() => admin.update((st) => ({ ...st, site: s }))} />
+      <SaveBar
+        dirty={dirty}
+        onDiscard={discard}
+        saveLabel="Publish changes"
+        onSave={async () => {
+          const result = await saveSite(s);
+          if (!result.ok) return result.error;
+        }}
+      />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { getShopContent } from "../../lib/content";
 import { AdminShell } from "../_components/AdminShell";
 import { loadCatalog } from "../_lib/catalog";
 import { CatalogProvider } from "../_lib/catalog-context";
@@ -17,9 +18,10 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
 async function OwnerOnly({ children }: { children: React.ReactNode }) {
   await requireOwner();
-  const [catalog, sales] = await Promise.all([loadCatalog(), loadSales()]);
+  // Content and rates are what the shop shows, so the admin edits exactly that.
+  const [catalog, sales, content] = await Promise.all([loadCatalog(), loadSales(), getShopContent()]);
   return (
-    <CatalogProvider catalog={{ ...catalog, ...sales }}>
+    <CatalogProvider catalog={{ ...catalog, ...sales, ...content }}>
       <AdminShell>{children}</AdminShell>
     </CatalogProvider>
   );

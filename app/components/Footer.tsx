@@ -6,18 +6,17 @@ import {
   XLogoIcon,
   YoutubeIcon,
 } from "./icons";
-import { SOCIAL_LINKS } from "../data/contact";
+import type { SiteInfo } from "../lib/content-types";
 import { Logo } from "./Logo";
 import { PaymentBadges } from "./PaymentBadges";
 
-// Only profiles with a URL in data/contact.ts are shown.
-const socials = [
-  { label: "Facebook", icon: FacebookIcon, href: SOCIAL_LINKS.facebook },
-  { label: "Instagram", icon: InstagramIcon, href: SOCIAL_LINKS.instagram },
-  { label: "TikTok", icon: TiktokIcon, href: SOCIAL_LINKS.tiktok },
-  { label: "X", icon: XLogoIcon, href: SOCIAL_LINKS.x },
-  { label: "YouTube", icon: YoutubeIcon, href: SOCIAL_LINKS.youtube },
-].filter((s) => s.href);
+const SOCIALS = [
+  { key: "facebook", label: "Facebook", icon: FacebookIcon },
+  { key: "instagram", label: "Instagram", icon: InstagramIcon },
+  { key: "tiktok", label: "TikTok", icon: TiktokIcon },
+  { key: "x", label: "X", icon: XLogoIcon },
+  { key: "youtube", label: "YouTube", icon: YoutubeIcon },
+] as const;
 
 const legal = [
   { label: "Refund policy", href: "/returns" },
@@ -60,7 +59,9 @@ const columns = [
   },
 ];
 
-export function Footer() {
+export function Footer({ socials: links }: { socials: SiteInfo["socials"] }) {
+  // Only profiles with a link (Admin → Content → Contact and social) are shown.
+  const socials = SOCIALS.map((s) => ({ ...s, href: links[s.key].trim() })).filter((s) => /^https?:\/\//i.test(s.href));
   return (
     <footer className="gutter w-full bg-black pt-16 pb-6 text-white">
       <div className="page-x flex flex-col gap-14">

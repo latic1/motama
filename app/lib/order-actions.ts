@@ -6,11 +6,11 @@ import { getDb } from "../db";
 import { addresses, orderEvents, orderItems, orders, productPhotos, products } from "../db/schema";
 import { readAddressInput, type AddressInput } from "./address-input";
 import { CATALOG_TAG } from "./catalog";
+import { getShopContent } from "./content";
 import type { Currency } from "./currency";
 import { getSignedInCustomer } from "./customer";
 import { getDeliveryZones } from "./delivery";
 import { deliveryCharge, deliveryCountries, zoneFor } from "./delivery-types";
-import { CEDIS_PER } from "./rates";
 
 // Placing an order from the shop's checkout. Everything the browser sends is
 // checked again here: the products must be live, in that size and in stock,
@@ -26,6 +26,8 @@ export type PlaceOrderInput = {
   /** A saved address of the customer's, or a new one (saved to their account if `save`). */
   address: { id: string } | { new: unknown; save: boolean };
   currency: Currency;
+  /** Cedis per unit of `currency` that the shopper's prices were shown at. */
+  shownRate: number;
   /** The total the shopper saw, in pesewas. If it no longer matches, nothing is ordered. */
   expectedTotalPesewas: number;
 };
@@ -70,7 +72,13 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   if (lines.some((l) => !l.slug || !l.size || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > MAX_QTY)) {
     return { ok: false, error: "Something in your cart couldn't be read. Please remove it and add it again." };
   }
-  const currency: Currency = input.currency in CEDIS_PER ? input.currency : "GHS";
+  const { rates } = await getShopContent();
+  const currency: Currency = Object.hasOwn(rates.cedisPer, input.currency) ? input.currency : "GHS";
+  // The owner changed the exchange rate after checkout opened: the shopper's
+  // US$/£/€ prices are out of date, so show them the new ones first.
+  if (currency !== "GHS" && input.shownRate !== rates.cedisPer[currency]) {
+    return { ok: false, error: "Exchange rates changed since you opened checkout. Please check the new prices and place your order again.", refresh: true };
+  }
 
   const zones = await getDeliveryZones();
   const db = getDb();
@@ -155,7 +163,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
             country: address.country,
           },
           shownCurrency: currency,
-          shownRate: CEDIS_PER[currency],
+          shownRate: rates.cedisPer[currency],
         })
         .returning({ id: orders.id, number: orders.number });
 

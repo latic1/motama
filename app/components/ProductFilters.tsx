@@ -6,7 +6,9 @@ import type { ShopProduct as Product } from "../lib/catalog-types";
 import { CloseIcon } from "./icons";
 import { ProductCard } from "./sections";
 import { useFocusTrap } from "../lib/useFocusTrap";
+import type { ShopRates } from "../lib/content-types";
 import { convert, formatMoney, useCurrency, type Currency } from "../lib/currency";
+import { useShopRates } from "./ShopContent";
 
 // Card widths next to the filter sidebar: 3 across from 1440px (about 352px),
 // 2 across from 1024px (up to about 40% of the window), 3 across on tablets.
@@ -64,12 +66,12 @@ const sorts: { id: Sort; label: string }[] = [
 type Filters = { collections: string[]; prices: string[]; onSale: boolean };
 const NONE: Filters = { collections: [], prices: [], onSale: false };
 
-function matches(p: Product, f: Filters, code: Currency) {
+function matches(p: Product, f: Filters, code: Currency, rates: ShopRates) {
   const inCollection =
     f.collections.length === 0 ||
     collections.some((c) => f.collections.includes(c.id) && p.collections.includes(c.id));
   if (f.prices.length > 0) {
-    const price = convert(p.price, code);
+    const price = convert(p.price, code, rates);
     const inPrice = priceBands(code).some(
       (r) => f.prices.includes(r.id) && price >= r.min && price < r.max,
     );
@@ -131,7 +133,8 @@ function FilterPanel({
 }) {
   // Counts show how many products each option would give, with the other filters applied.
   const code = useCurrency();
-  const countWith = (next: Filters) => products.filter((p) => matches(p, next, code)).length;
+  const rates = useShopRates();
+  const countWith = (next: Filters) => products.filter((p) => matches(p, next, code, rates)).length;
 
   return (
     <div className="flex flex-col">
@@ -180,13 +183,14 @@ export function FilterableProductGrid({ products }: { products: Product[] }) {
   useFocusTrap(drawerRef, drawerOpen);
 
   const code = useCurrency();
+  const rates = useShopRates();
   const filtered = useMemo(() => {
-    const list = products.filter((p) => matches(p, filters, code));
+    const list = products.filter((p) => matches(p, filters, code, rates));
     if (sort === "price-asc") return [...list].sort((a, b) => a.price - b.price);
     if (sort === "price-desc") return [...list].sort((a, b) => b.price - a.price);
     if (sort === "name") return [...list].sort((a, b) => a.name.localeCompare(b.name));
     return list;
-  }, [products, filters, sort, code]);
+  }, [products, filters, sort, code, rates]);
 
   const active = [
     ...filters.collections.map((id) => ({

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { sizeCharts, type ChartId } from "../data/size-chart";
+import type { ChartId } from "../lib/content-types";
+import { useSizeChart } from "./ShopContent";
 import { CloseIcon } from "./icons";
 import { useFocusTrap } from "../lib/useFocusTrap";
 
@@ -43,7 +44,7 @@ export function SizeChartModal({
     };
   }, [open, onClose]);
 
-  const { title, rows, tips, measures } = sizeCharts[chart];
+  const { title, rows, tips, measures } = useSizeChart(chart);
   const pick = (i: 0 | 1) => (pair: [number, number]) => pair[i];
   const value = pick(unit === "in" ? 0 : 1);
 
@@ -124,12 +125,12 @@ export function SizeChartModal({
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => {
+                  {rows.map((row, i) => {
                     const offered = !sizes || sizes.includes(row.uk);
                     const isSelected = row.uk === selected;
                     return (
                       <tr
-                        key={row.uk}
+                        key={i}
                         className={`border-b border-black/10 ${isSelected ? "bg-surface" : ""} ${offered ? "" : "text-black/35"}`}
                       >
                         <th scope="row" className="relative py-0 pr-2 font-normal">
@@ -173,8 +174,8 @@ export function SizeChartModal({
                   How to measure
                 </h3>
                 <ul className="grid gap-3 sm:grid-cols-3">
-                  {tips.map((t) => (
-                    <li key={t.name} className="flex flex-col gap-1 rounded-[2px] bg-surface p-3.5">
+                  {tips.map((t, i) => (
+                    <li key={i} className="flex flex-col gap-1 rounded-[2px] bg-surface p-3.5">
                       <span className="text-sm font-medium">{t.name}</span>
                       <span className="text-[13px] leading-[1.5] text-black/70">{t.how}</span>
                     </li>

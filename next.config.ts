@@ -5,7 +5,10 @@ const photoHost = process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL)
 
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: photoHost ? [{ protocol: "https", hostname: photoHost.hostname, pathname: "/products/**" }] : [],
+    // Product photos, and the home page photo (Admin → Content → Home page).
+    remotePatterns: photoHost
+      ? ["/products/**", "/home/**"].map((pathname) => ({ protocol: "https" as const, hostname: photoHost.hostname, pathname }))
+      : [],
   },
   /* config options here */
   experimental: {

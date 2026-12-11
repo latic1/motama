@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { OurCollections } from "./components/OurCollections";
 import { SiteShell } from "./components/SiteShell";
 import {
@@ -6,8 +7,11 @@ import {
   NewCollection,
   ProductGrid,
   SectionTitle,
+  ShippingCards,
 } from "./components/sections";
 import { getShopCatalog } from "./lib/catalog";
+import { getShopContent } from "./lib/content";
+import type { HomeSectionId } from "./lib/content-types";
 
 // Two full rows on desktop (4 across) and on tablet (3 across); the rest
 // live on /all-products.
@@ -15,11 +19,13 @@ const HOME_PRODUCT_COUNT = 8;
 
 export default async function Home() {
   // Newest first.
-  const { products } = await getShopCatalog();
-  return (
-    <SiteShell>
-      <Hero />
+  const [{ products }, { content }] = await Promise.all([getShopCatalog(), getShopContent()]);
+  const { home } = content;
 
+  // In the order, and only the ones, chosen in Admin → Content → Home page.
+  const sections: Record<HomeSectionId, ReactNode> = {
+    hero: <Hero image={home.heroImage} alt={home.heroAlt} />,
+    products: (
       <section className="flex w-full flex-col items-center gap-3">
         <SectionTitle title="Products" aside={<Link href="/all-products">See all</Link>} />
         <ProductGrid
@@ -33,9 +39,21 @@ export default async function Home() {
           See all products
         </Link>
       </section>
+    ),
+    collections: <OurCollections />,
+    new: <NewCollection label={home.newCollectionLabel} />,
+    perks: <ShippingCards perks={home.perks} />,
+  };
 
-      <OurCollections />
-      <NewCollection />
+  return (
+    <SiteShell perks={false}>
+      {home.sections
+        .filter((s) => s.visible)
+        .map((s) => (
+          <div key={s.id} className="contents">
+            {sections[s.id]}
+          </div>
+        ))}
     </SiteShell>
   );
 }

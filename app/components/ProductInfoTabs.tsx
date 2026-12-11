@@ -7,8 +7,8 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { getInfoPage, type InfoSection } from "../data/info-pages";
 import type { Faq } from "../data/products";
+import { usePolicy } from "./ShopContent";
 import { SizeChartTable } from "./SizeChartTable";
 import type { ChartId } from "../data/size-chart";
 
@@ -177,16 +177,17 @@ function DescriptionPanel({
 }
 
 function InfoSummary({ slug }: { slug: "shipping" | "returns" }) {
-  const page = getInfoPage(slug);
+  const page = usePolicy(slug);
+  if (!page) return null;
   return (
     <div className="flex max-w-[760px] flex-col gap-6">
-      {page.sections.map((s: InfoSection) => (
-        <div key={s.heading} className="flex flex-col gap-2">
-          <h3 className="font-medium text-black">{s.heading}</h3>
-          {s.paragraphs?.map((t) => (
-            <p key={t}>{t}</p>
+      {page.sections.map((s, i) => (
+        <div key={i} className="flex flex-col gap-2">
+          {s.heading && <h3 className="font-medium text-black">{s.heading}</h3>}
+          {s.paragraphs.map((t, k) => (
+            <p key={k}>{t}</p>
           ))}
-          {s.list && <Bullets items={s.list} />}
+          {s.list.length > 0 && <Bullets items={s.list} />}
         </div>
       ))}
       <Link
@@ -202,8 +203,8 @@ function InfoSummary({ slug }: { slug: "shipping" | "returns" }) {
 function Bullets({ items }: { items: string[] }) {
   return (
     <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-black/30">
-      {items.map((i) => (
-        <li key={i}>{i}</li>
+      {items.map((item, i) => (
+        <li key={i}>{item}</li>
       ))}
     </ul>
   );
