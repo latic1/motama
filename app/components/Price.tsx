@@ -1,6 +1,6 @@
 "use client";
 
-import { convert, formatMoney, useCurrency } from "../lib/currency";
+import { convert, formatMoney, useCurrency, type Currency } from "../lib/currency";
 
 type Props =
   /** One cedi amount, optionally times a quantity. */
@@ -11,9 +11,15 @@ type Props =
    */
   | { items: [number, number][]; amount?: never; qty?: never };
 
+type Options = {
+  /** Show in this currency instead of the shopper's. */
+  code?: Currency;
+};
+
 /** A price in the shopper's chosen currency. Amounts passed in are cedis. */
-export function Price(props: Props) {
-  const code = useCurrency();
+export function Price(props: Props & Options) {
+  const chosen = useCurrency();
+  const code = props.code ?? chosen;
   const lines = props.items ?? [[props.amount, props.qty ?? 1]];
   const total = lines.reduce((n, [cedis, qty]) => n + convert(cedis, code) * qty, 0);
   return <>{formatMoney(total, code)}</>;

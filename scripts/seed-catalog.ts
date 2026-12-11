@@ -7,6 +7,9 @@
 // address) are left exactly as they are, so edits made in the admin are kept.
 // Photos keep pointing at the files in /public/images; new photos added in the
 // admin go to photo storage (R2).
+//
+// It also adds example delivery zones if there are none yet, so checkout can
+// work; change them in the admin under Settings > Delivery.
 
 import { loadEnvConfig } from "@next/env";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -21,13 +24,34 @@ import {
   womenProducts,
 } from "../app/data/products";
 import * as schema from "../app/db/schema";
+import { REGIONS } from "../app/components/account/regions";
 
 loadEnvConfig(process.cwd(), false, { info() {}, error: console.error });
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set. Run `neon env pull` first.");
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
 const db = drizzle(pool, { schema, casing: "snake_case" });
-const { products, productPhotos, collections, productCollections } = schema;
+const { products, productPhotos, collections, productCollections, deliveryZones } = schema;
+
+// EXAMPLE delivery zones, so checkout works before the owner sets real ones in
+// the admin (Settings > Delivery). Only added when there are no zones at all.
+const near = ["Northern", "Savannah", "North East"];
+const exampleZones = [
+  { name: "Tamale and Northern", abroad: false, places: near, price: 30, freeOver: 1500, time: "1–2 days", duties: 0 },
+  { name: "Accra and Tema", abroad: false, places: ["Greater Accra"], price: 60, freeOver: 1500, time: "2–3 days", duties: 0 },
+  {
+    name: "Other regions",
+    abroad: false,
+    places: REGIONS.filter((r) => ![...near, "Greater Accra"].includes(r)),
+    price: 70,
+    freeOver: null,
+    time: "2–4 days, collect at the bus station",
+    duties: 0,
+  },
+  { name: "United Kingdom", abroad: true, places: ["United Kingdom"], price: 450, freeOver: null, time: "5–8 working days", duties: 20 },
+  { name: "Europe", abroad: true, places: ["Germany", "France", "Netherlands", "Italy", "Spain"], price: 520, freeOver: null, time: "6–10 working days", duties: 22 },
+  { name: "Rest of the world", abroad: true, places: ["United States", "Canada"], price: 600, freeOver: null, time: "7–12 working days", duties: 18 },
+];
 
 // Kilentar items are another brand's demo products, not Mottama's.
 const ours = <T extends { slug: string }>(list: T[]) => list.filter((p) => !p.slug.startsWith("kilentar-"));
@@ -89,6 +113,24 @@ async function main() {
       console.log(`Collection "${c.name}": ${links.length} products`);
     }
   });
+
+  if ((await db.$count(deliveryZones)) === 0) {
+    await db.insert(deliveryZones).values(
+      exampleZones.map((z, position) => ({
+        name: z.name,
+        abroad: z.abroad,
+        places: z.places,
+        pricePesewas: z.price * 100,
+        freeOverPesewas: z.freeOver === null ? null : z.freeOver * 100,
+        deliveryTime: z.time,
+        dutiesPercent: z.duties,
+        position,
+      })),
+    );
+    console.log(`Example delivery zones added: ${exampleZones.length}. Change them in the admin, under Settings > Delivery.`);
+  } else {
+    console.log("Delivery zones already set up: left as they are.");
+  }
 
   const total = ours(allProducts).length;
   console.log(`Products added: ${added} of ${total}${added < total ? " (the rest were already there)" : ""}.`);

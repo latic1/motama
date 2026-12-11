@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { authClient } from "../_lib/auth-client";
+import { authClient } from "../../lib/auth-client";
 
 export function SignOutButton({ className, children }: { className?: string; children: ReactNode }) {
   const router = useRouter();

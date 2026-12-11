@@ -66,31 +66,4 @@ export function SecondaryButton({
   );
 }
 
-/** Explains that accounts/checkout are a demo, shown on the relevant pages. */
-export function DemoNotice({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-[10px] bg-surface px-4 py-3 text-sm leading-[1.6] text-black/70">
-      <span className="font-medium text-black">Demo: </span>
-      {children}
-    </p>
-  );
-}
-
-export const REGIONS = [
-  "Greater Accra",
-  "Ashanti",
-  "Northern",
-  "Upper East",
-  "Upper West",
-  "North East",
-  "Savannah",
-  "Bono",
-  "Bono East",
-  "Ahafo",
-  "Central",
-  "Eastern",
-  "Oti",
-  "Volta",
-  "Western",
-  "Western North",
-];
+export { REGIONS } from "./regions";

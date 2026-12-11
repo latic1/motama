@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { btn, TextField } from "../_components/ui";
-import { authClient } from "../_lib/auth-client";
+import { authClient } from "../../lib/auth-client";
 
 // Owner sign-in with email and password (Better Auth). Accounts are made with
 // `npm run admin:create-owner`; there is no sign-up here.

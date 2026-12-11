@@ -17,9 +17,9 @@ type Saved = { cart: CartItem[]; favourites: string[]; recentlyViewed: string[] 
 export type Panel = "search" | "cart" | null;
 type State = Saved & { panel: Panel };
 
-// The brand is now spelled "Mottama", but this key, "motama-account" and
-// "motama-currency" keep the old spelling on purpose. Keep them fixed:
-// renaming them would empty everyone's cart, favourites, account and currency.
+// The brand is now spelled "Mottama", but this key and "motama-currency" keep
+// the old spelling on purpose. Keep them fixed: renaming them would empty
+// everyone's cart, favourites and currency.
 const KEY = "motama-shop";
 /** An earlier key: read once and moved to KEY. */
 const LEGACY_KEY = "mottama-shop";
@@ -53,6 +53,10 @@ function load() {
   try {
     raw = localStorage.getItem(KEY);
     legacy = localStorage.getItem(LEGACY_KEY);
+    // Accounts used to be a demo kept in the browser, with names and
+    // addresses. They're in the database now, so remove the old copies.
+    localStorage.removeItem("motama-account");
+    sessionStorage.removeItem("motama-last-order-v2");
   } catch {
     // Blocked storage: start empty.
   }

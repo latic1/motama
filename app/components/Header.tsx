@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { useAccount } from "./account/account-store";
+import { authClient } from "../lib/auth-client";
 import { CurrencyChips, CurrencySwitcher } from "./CurrencySwitcher";
 import { CartIcon, HeartIcon, SearchIcon, UserIcon } from "./icons";
 import { Logo } from "./Logo";
@@ -72,7 +72,8 @@ export function Header() {
   // Panels stay mounted once opened, so their closing animation can play.
   const [used, setUsed] = useState<{ search?: boolean; cart?: boolean }>({});
   const { panel, cart, favourites } = useShop();
-  const { account } = useAccount();
+  const { data: session } = authClient.useSession();
+  const signedInAs = session?.user.name.split(" ")[0];
   if (panel && !used[panel]) setUsed({ ...used, [panel]: true });
   const cartCount = cart.reduce((n, item) => n + item.qty, 0);
 
@@ -168,11 +169,11 @@ export function Header() {
           </Link>
           <Link
             href="/account"
-            aria-label={account ? `Your account (${account.profile.firstName})` : "Sign in"}
+            aria-label={signedInAs ? `Your account (${signedInAs})` : "Sign in"}
             className={`relative hidden md:flex ${iconButton}`}
           >
             <UserIcon className="size-5" />
-            {account && (
+            {session && (
               <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-stock ring-2 ring-white" />
             )}
           </Link>

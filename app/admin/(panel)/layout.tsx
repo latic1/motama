@@ -3,6 +3,7 @@ import { AdminShell } from "../_components/AdminShell";
 import { loadCatalog } from "../_lib/catalog";
 import { CatalogProvider } from "../_lib/catalog-context";
 import { requireOwner } from "../_lib/owner";
+import { loadSales } from "../_lib/sales";
 
 // Every admin screen except sign-in sits inside the menu and tab bar, and only
 // the owner gets past this layout. Everyone else is sent to /admin/sign-in.
@@ -16,9 +17,9 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
 async function OwnerOnly({ children }: { children: React.ReactNode }) {
   await requireOwner();
-  const catalog = await loadCatalog();
+  const [catalog, sales] = await Promise.all([loadCatalog(), loadSales()]);
   return (
-    <CatalogProvider catalog={catalog}>
+    <CatalogProvider catalog={{ ...catalog, ...sales }}>
       <AdminShell>{children}</AdminShell>
     </CatalogProvider>
   );

@@ -19,6 +19,7 @@ import {
 } from "../_components/ui";
 import { cedis, convert, CURRENCY_NAME, dateTime, money, SYMBOL } from "../_lib/format";
 import { GHANA_REGIONS } from "../_lib/seed";
+import { saveDeliveryZones } from "../_lib/sales-actions";
 import { admin, newId, useAdmin } from "../_lib/store";
 import type { AdminState, Channel, DeliveryZone, NotificationEvent } from "../_lib/types";
 
@@ -47,7 +48,6 @@ export function SettingsHub() {
             href: "/admin/settings/delivery",
             title: "Delivery",
             hint: "Zones, prices and import duties",
-            aside: <Badge tone="action">Not decided</Badge>,
           },
           {
             href: "/admin/settings/payments",
@@ -152,7 +152,19 @@ export function CurrencySettings() {
 /* ---------- Delivery ---------- */
 
 export function DeliverySettings() {
-  const { draft: s, setDraft, bar } = useSettingsDraft();
+  // Zones are saved in the database; checkout charges from them straight away.
+  const { settings } = useAdmin();
+  const { draft: s, setDraft, dirty, discard } = useDraft(settings);
+  const bar = (
+    <SaveBar
+      dirty={dirty}
+      onDiscard={discard}
+      onSave={async () => {
+        const result = await saveDeliveryZones(s.zones);
+        if (!result.ok) return result.error;
+      }}
+    />
+  );
   const setZone = (id: string, patch: Partial<DeliveryZone>) =>
     setDraft({ ...s, zones: s.zones.map((z) => (z.id === id ? { ...z, ...patch } : z)) });
   const taken = (id: string) => new Set(s.zones.filter((z) => !z.abroad && z.id !== id).flatMap((z) => z.places));
@@ -224,8 +236,8 @@ export function DeliverySettings() {
     <>
       <PageHeader back={back} title="Delivery" />
       <div className="mb-4 rounded-[2px] border border-black bg-white p-4 text-[15px] leading-relaxed">
-        <strong className="font-semibold">Not decided yet.</strong> These zones and prices are examples. Change them once
-        you&apos;ve chosen riders, bus parcels and a courier for orders abroad.
+        <strong className="font-semibold">Live:</strong> checkout charges these prices, and only delivers to the regions and
+        countries listed here. Saving changes them for shoppers straight away.
       </div>
       <div className="flex flex-col gap-4 md:gap-6">
         <h2 className="text-[17px] font-semibold">In Ghana</h2>

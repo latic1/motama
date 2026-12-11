@@ -78,13 +78,15 @@ export type Order = {
   shownCurrency: CurrencyCode;
   shownRate: number;
   payment: {
-    method: "momo" | "card" | "momo-manual" | "cash";
+    /** Not known until the order is paid, for orders from the website. */
+    method: "momo" | "card" | "momo-manual" | "cash" | null;
     status: PaymentStatus;
     reference: string;
     refunded: number;
   };
   stage: OrderStage;
   cancelled: boolean;
+  /** Empty when collected in person, or the zone has since been deleted. */
   zoneId: string;
   address: {
     name: string;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { ChatIcon, MailIcon, PhoneIcon } from "../_components/icons";
 import { nextStage, OrderProgress, PaymentBadge, stageLabel } from "../_components/OrderProgress";
 import {
@@ -20,7 +20,8 @@ import {
   Thumb,
 } from "../_components/ui";
 import { cedis, dateTime, money, orderSubtotal, orderTotal, phoneDigits } from "../_lib/format";
-import { admin, useAdmin } from "../_lib/store";
+import { updateOrder, type OrderChange } from "../_lib/sales-actions";
+import { useAdmin } from "../_lib/store";
 import type { Order } from "../_lib/types";
 
 const SOURCE: Record<Order["source"], string> = {
@@ -30,24 +31,13 @@ const SOURCE: Record<Order["source"], string> = {
   market: "Market or pop-up",
   phone: "Phone call",
 };
-const METHOD: Record<Order["payment"]["method"], string> = {
+const METHOD: Record<NonNullable<Order["payment"]["method"]>, string> = {
   momo: "Mobile Money (online)",
   card: "Card",
   "momo-manual": "Mobile Money transfer",
   cash: "Cash",
 };
 
-const now = () => new Date().toISOString();
-
-/** Changes one order and adds a line to its history. */
-function change(o: Order, patch: Partial<Order>, text: string) {
-  admin.update((s) => ({
-    ...s,
-    orders: s.orders.map((x) =>
-      x.id === o.id ? { ...x, ...patch, timeline: [...x.timeline, { at: now(), text, by: "Owner" }] } : x,
-    ),
-  }));
-}
 
 export function OrderDetailRoute() {
   const { id } = useParams<{ id: string }>();
@@ -69,8 +59,6 @@ function OrderDetail({ o }: { o: Order }) {
   const zone = settings.zones.find((z) => z.id === o.zoneId);
   const next = nextStage(o);
   const [tracking, setTracking] = useState(o.tracking);
-  const notify = settings.notifications;
-  const [tell, setTell] = useState(true);
   const [reference, setReference] = useState("");
   const [refund, setRefund] = useState<number | null>(null);
   const [refundWhy, setRefundWhy] = useState("");
@@ -80,18 +68,17 @@ function OrderDetail({ o }: { o: Order }) {
   const total = orderTotal(o);
   const refundable = total - o.payment.refunded;
   const paidUp = o.payment.status !== "awaiting" && o.payment.status !== "unpaid";
-  const channels = (event: keyof typeof notify) =>
-    (["whatsapp", "sms", "email"] as const)
-      .filter((c) => notify[event][c] && (c !== "email" || customer?.email))
-      .map((c) => ({ whatsapp: "WhatsApp", sms: "SMS", email: "email" })[c]);
-  const nextEvent = next?.id === "shipped" ? "shipped" : next?.id === "delivered" ? "delivered" : null;
-  const nextChannels = nextEvent ? channels(nextEvent) : [];
-
-  const advance = () => {
-    if (!next) return;
-    const msg = tell && nextChannels.length ? ` · Customer told by ${nextChannels.join(", ")} (preview: not sent)` : "";
-    change(o, { stage: next.id, tracking: next.id === "shipped" ? tracking : o.tracking }, `${next.action.replace("Mark as", "Marked as").replace("Confirm order", "Order confirmed")}${msg}`);
-  };
+  // Saves a change to this order; the page then shows the saved order.
+  const [busy, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const act = (change: OrderChange, after?: () => void) =>
+    startTransition(async () => {
+      setError(null);
+      const result = await updateOrder(o.id, change);
+      if (result.ok) after?.();
+      else setError(result.error);
+    });
+  const advance = () => next && act({ kind: "advance", tracking });
 
   return (
     <>
@@ -111,11 +98,17 @@ function OrderDetail({ o }: { o: Order }) {
           {/* The next step comes first, so the daily job is one tap */}
           <Card title={stageLabel(o)}>
             <OrderProgress o={o} size="large" />
+            {error && (
+              <p role="alert" className="text-[15px] text-sale">
+                {error}
+              </p>
+            )}
             {o.payment.status === "awaiting" && !o.cancelled ? (
               <div className="flex flex-col gap-3 rounded-[2px] bg-ribbon/40 p-3">
                 <p className="text-[15px]">
-                  The customer said they&apos;d pay <strong className="font-semibold">{cedis(total)}</strong> by Mobile Money.
-                  Check your MoMo, then enter the transaction ID.
+                  Waiting for <strong className="font-semibold">{cedis(total)}</strong>
+                  {o.source === "website" ? " from the customer. Arrange payment with them, " : " by Mobile Money. "}
+                  then check your MoMo and enter the transaction ID.
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                   <TextField
@@ -128,10 +121,8 @@ function OrderDetail({ o }: { o: Order }) {
                   <button
                     type="button"
                     className={btn.primary}
-                    disabled={!reference.trim()}
-                    onClick={() =>
-                      change(o, { payment: { ...o.payment, status: "paid", reference: reference.trim() } }, `Marked as paid by Mobile Money (${reference.trim()})`)
-                    }
+                    disabled={!reference.trim() || busy}
+                    onClick={() => act({ kind: "paid", reference })}
                   >
                     Mark as paid
                   </button>
@@ -149,14 +140,7 @@ function OrderDetail({ o }: { o: Order }) {
                       hint="Optional. The customer sees it in their account."
                     />
                   )}
-                  {nextChannels.length > 0 && (
-                    <Checkbox
-                      label={`Tell the customer by ${nextChannels.join(", ")}`}
-                      checked={tell}
-                      onChange={setTell}
-                    />
-                  )}
-                  <button type="button" className={`${btn.primary} sm:self-start`} onClick={advance}>
+                  <button type="button" className={`${btn.primary} sm:self-start`} disabled={busy} onClick={advance}>
                     {next.action}
                   </button>
                 </div>
@@ -226,14 +210,8 @@ function OrderDetail({ o }: { o: Order }) {
               <button
                 type="button"
                 className={`${btn.secondary} self-start`}
-                disabled={!note.trim()}
-                onClick={() => {
-                  admin.update((s) => ({
-                    ...s,
-                    orders: s.orders.map((x) => (x.id === o.id ? { ...x, notes: [...x.notes, { at: now(), text: note.trim(), by: "Owner" }] } : x)),
-                  }));
-                  setNote("");
-                }}
+                disabled={!note.trim() || busy}
+                onClick={() => act({ kind: "note", text: note }, () => setNote(""))}
               >
                 Save note
               </button>
@@ -292,7 +270,9 @@ function OrderDetail({ o }: { o: Order }) {
 
           <Card title="Delivery">
             <dl className="flex flex-col gap-3">
-              <Detail label="Zone">{zone ? `${zone.name} · ${zone.time}` : "Unknown zone"}</Detail>
+              <Detail label="Zone">
+                {zone ? `${zone.name} · ${zone.time}` : o.address.line1 === "Collected in person" ? "Collected in person" : "No zone (deleted since)"}
+              </Detail>
               <Detail label="Address">
                 {[o.address.line1, o.address.city, o.address.region, o.address.country].filter(Boolean).join(", ")}
               </Detail>
@@ -308,7 +288,7 @@ function OrderDetail({ o }: { o: Order }) {
 
           <Card title="Payment">
             <dl className="flex flex-col gap-3">
-              <Detail label="Method">{METHOD[o.payment.method]}</Detail>
+              <Detail label="Method">{o.payment.method ? METHOD[o.payment.method] : "Not paid yet"}</Detail>
               <Detail label="Reference">{o.payment.reference}</Detail>
             </dl>
             {paidUp && refundable > 0 && !o.cancelled && (
@@ -330,17 +310,13 @@ function OrderDetail({ o }: { o: Order }) {
                   <button
                     type="button"
                     className={btn.primary}
-                    disabled={!refund || refund > refundable}
-                    onClick={() => {
-                      const refunded = o.payment.refunded + (refund ?? 0);
-                      change(
-                        o,
-                        { payment: { ...o.payment, refunded, status: refunded >= total ? "refunded" : "partly-refunded" } },
-                        `Refunded ${cedis(refund ?? 0)}${refundWhy ? `: ${refundWhy}` : ""}`,
-                      );
-                      setRefund(null);
-                      setRefundWhy("");
-                    }}
+                    disabled={!refund || refund > refundable || busy}
+                    onClick={() =>
+                      act({ kind: "refund", amount: refund ?? 0, reason: refundWhy }, () => {
+                        setRefund(null);
+                        setRefundWhy("");
+                      })
+                    }
                   >
                     Record refund
                   </button>
@@ -358,30 +334,7 @@ function OrderDetail({ o }: { o: Order }) {
               <ConfirmButton
                 label="Cancel order"
                 confirmLabel="Yes, cancel it"
-                onConfirm={() =>
-                  admin.update((s) => ({
-                    ...s,
-                    products: restock
-                      ? s.products.map((p) => {
-                          const qty = o.items.filter((it) => it.productId === p.id).reduce((n, it) => n + it.qty, 0);
-                          return qty && p.trackStock ? { ...p, stock: p.stock + qty } : p;
-                        })
-                      : s.products,
-                    orders: s.orders.map((x) =>
-                      x.id === o.id
-                        ? {
-                            ...x,
-                            cancelled: true,
-                            payment: paidUp ? { ...x.payment, refunded: total, status: "refunded" } : x.payment,
-                            timeline: [
-                              ...x.timeline,
-                              { at: now(), by: "Owner", text: `Order cancelled${paidUp ? " and refunded in full" : ""}${restock ? "; items back in stock" : ""}` },
-                            ],
-                          }
-                        : x,
-                    ),
-                  }))
-                }
+                onConfirm={() => act({ kind: "cancel", restock })}
               />
             </Card>
           )}

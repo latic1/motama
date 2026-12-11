@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { CEDIS_PER } from "./rates";
 
 // Prices are set and stored in Ghana cedis. Shoppers abroad can see them in
 // US$, £ or €, converted at the rate below plus a small buffer so a dip in the
@@ -15,11 +16,6 @@ export const currencies: { code: Currency; symbol: string; name: string }[] = [
   { code: "EUR", symbol: "€", name: "Euro" },
 ];
 
-/**
- * Cedis for one unit of each currency. SAMPLE figures: once the backend is
- * built these come from a daily exchange-rate feed (and the admin's overrides).
- */
-const CEDIS_PER: Record<Currency, number> = { GHS: 1, USD: 15.4, GBP: 19.6, EUR: 16.7 };
 const BUFFER = 0.03;
 
 /** A cedi amount in the given currency. Foreign prices round up to a whole unit. */

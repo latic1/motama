@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { authClient } from "../../lib/auth-client";
 import { PageBanner } from "../sections";
-import { accounts, useAccount, type Account } from "./account-store";
 
 const tabs = [
   { label: "Overview", href: "/account" },
@@ -13,20 +13,11 @@ const tabs = [
   { label: "Addresses", href: "/account/addresses" },
 ];
 
-/** Account area frame: title band, tabs, and a redirect to sign-in when signed out. */
-export function AccountShell({ children }: { children: (account: Account) => ReactNode }) {
-  const { ready, account } = useAccount();
+/** Account area frame: title band, tabs and sign-out. Pages check sign-in on the server. */
+export function AccountShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  // Set while signing out, so the signed-out redirect below doesn't override
-  // the trip to the home page.
-  const signingOut = useRef(false);
-
-  useEffect(() => {
-    if (ready && !account && !signingOut.current) {
-      router.replace(`/account/sign-in?next=${encodeURIComponent(pathname)}`);
-    }
-  }, [ready, account, pathname, router]);
+  const [signingOut, setSigningOut] = useState(false);
 
   return (
     <>
@@ -53,31 +44,37 @@ export function AccountShell({ children }: { children: (account: Account) => Rea
               );
             })}
           </ul>
-          {account && (
-            <button
-              type="button"
-              onClick={() => {
-                signingOut.current = true;
-                accounts.signOut();
-                router.push("/");
-              }}
-              className="shrink-0 cursor-pointer text-sm text-black/60 underline-offset-4 hover:text-black hover:underline"
-            >
-              Sign out
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={async () => {
+              setSigningOut(true);
+              await authClient.signOut();
+              router.push("/");
+              router.refresh();
+            }}
+            className="shrink-0 cursor-pointer text-sm text-black/60 underline-offset-4 hover:text-black hover:underline"
+          >
+            {signingOut ? "Signing out…" : "Sign out"}
+          </button>
         </div>
       </nav>
       <section className="gutter w-full pt-10 pb-20">
-        <div className="page-x">
-          {account ? (
-            children(account)
-          ) : (
-            <p className="text-sm text-muted" role="status">
-              Loading your account…
-            </p>
-          )}
-        </div>
+        <div className="page-x">{children}</div>
+      </section>
+    </>
+  );
+}
+
+/** Shown while an account page loads its details. */
+export function AccountLoading() {
+  return (
+    <>
+      <PageBanner title="My account" />
+      <section className="gutter w-full pt-10 pb-20" aria-busy="true">
+        <p className="page-x text-sm text-muted" role="status">
+          Loading your account…
+        </p>
       </section>
     </>
   );
