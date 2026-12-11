@@ -280,7 +280,7 @@ function OrderDetail({ o }: { o: Order }) {
                 <span className="sr-only sm:not-sr-only">Call</span>
               </a>
               {customer?.email ? (
-                <a href={`mailto:${customer.email}?subject=Your Motama order %23${o.number}`} className={`${btn.secondary} px-2`}>
+                <a href={`mailto:${customer.email}?subject=Your Mottama order %23${o.number}`} className={`${btn.secondary} px-2`}>
                   <MailIcon className="size-5" />
                   <span className="sr-only sm:not-sr-only">Email</span>
                 </a>

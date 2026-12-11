@@ -9,11 +9,12 @@
 //   npm run db:migrate    (applies it, over the direct connection)
 // Try migrations on a Neon branch before running them on production.
 //
-// Sign-in tables (user, session, account, verification) are added by Better
-// Auth when sign-in is built; customers.userId will point at its user table.
+// Sign-in tables (user, session, account, verification, rate_limit) follow the
+// layout Better Auth expects; see app/lib/auth.ts. customers.userId points at user.
 
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   doublePrecision,
   index,
@@ -33,6 +34,85 @@ const updatedAt = () =>
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date());
+
+// ---- Sign-in (Better Auth) --------------------------------------------------
+
+/** "owner" can use the admin; everyone else is a customer. */
+export const userRole = pgEnum("user_role", ["customer", "owner"]);
+
+export const user = pgTable("user", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  /** Stored in lower case by Better Auth. */
+  email: text().notNull().unique(),
+  emailVerified: boolean().notNull().default(false),
+  image: text(),
+  role: userRole().notNull().default("customer"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const session = pgTable(
+  "session",
+  {
+    id: text().primaryKey(),
+    token: text().notNull().unique(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    ipAddress: text(),
+    userAgent: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.userId)],
+);
+
+/** How someone signs in. For email + password, `password` holds the hash (never the password). */
+export const account = pgTable(
+  "account",
+  {
+    id: text().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    password: text(),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: timestamp({ withTimezone: true }),
+    refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+    scope: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.userId)],
+);
+
+/** Short-lived codes and links, such as password resets. */
+export const verification = pgTable(
+  "verification",
+  {
+    id: text().primaryKey(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.identifier)],
+);
+
+/** Counts sign-in attempts, so guessing passwords is slowed down across all servers. */
+export const rateLimit = pgTable("rate_limit", {
+  id: text().primaryKey(),
+  key: text().notNull().unique(),
+  count: integer().notNull(),
+  lastRequest: bigint({ mode: "number" }).notNull(),
+});
 
 // ---- Choices ----------------------------------------------------------------
 
@@ -130,7 +210,9 @@ export const productCollections = pgTable(
 export const customers = pgTable("customers", {
   id: uuid().primaryKey().defaultRandom(),
   /** The Better Auth user, for customers with an account. Empty for sales recorded by hand. */
-  userId: text().unique(),
+  userId: text()
+    .unique()
+    .references(() => user.id, { onDelete: "set null" }),
   name: text().notNull(),
   /** Stored in lower case. Optional for sales recorded by hand. */
   email: text().unique(),

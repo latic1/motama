@@ -8,6 +8,7 @@ import type { AdminState } from "./types";
 // the database exists. Every screen goes through `useAdmin` and `admin.update`,
 // so swapping this file for real server calls leaves the screens unchanged.
 
+// Old spelling kept on purpose: renaming it would clear saved preview edits.
 const KEY = "motama-admin-preview";
 const SERVER = seed();
 

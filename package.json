@@ -9,12 +9,14 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "admin:create-owner": "node scripts/create-owner.mjs"
   },
   "dependencies": {
     "@neon/config": "^1.14.20",
     "@neon/env": "^2.1.23",
     "@vercel/functions": "^4.0.0",
+    "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "motion": "^14.14.0",
     "next": "16.4.6",
