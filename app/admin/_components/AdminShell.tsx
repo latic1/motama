@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { useAdmin } from "../_lib/store";
+import { SignOutButton } from "./SignOutButton";
 import {
   ExternalIcon,
   GearIcon,
@@ -116,8 +117,8 @@ function Nav({ children }: { children: (path: string | null) => ReactNode }) {
 
 function Wordmark() {
   return (
-    <Link href="/admin" className="flex items-baseline gap-2" aria-label="Motama admin home">
-      <span className="font-logo text-[24px] leading-none font-medium tracking-[0.06em]">MOTAMA</span>
+    <Link href="/admin" className="flex items-baseline gap-2" aria-label="Mottama admin home">
+      <span className="font-logo text-[24px] leading-none font-medium tracking-[0.06em]">MOTTAMA</span>
       <span className="text-[12px] font-medium tracking-[0.08em] text-muted uppercase">Admin</span>
     </Link>
   );
@@ -138,6 +139,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <ExternalIcon className="size-5" />
           View the shop
         </Link>
+        <SignOutButton className="-mt-6 flex h-11 cursor-pointer items-center gap-3 px-3 text-left text-[15px] text-muted hover:text-black disabled:opacity-50">
+          <span className="size-5" aria-hidden="true" />
+          Sign out
+        </SignOutButton>
       </aside>
 
       {/* Phone: slim top bar */}

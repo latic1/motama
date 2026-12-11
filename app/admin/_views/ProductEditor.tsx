@@ -406,14 +406,14 @@ function Editor({ source }: { source: AdminProduct | null }) {
               value={p.slug}
               placeholder={slugify(p.name) || "made-from-the-name"}
               onChange={(e) => set("slug", slugify(e.target.value))}
-              hint={`motama.com/products/${p.slug || slugify(p.name) || "…"}`}
+              hint={`mottama.com/products/${p.slug || slugify(p.name) || "…"}`}
             />
             <TextField
               label="Title in Google"
               value={p.seoTitle}
-              placeholder={p.name ? `${p.name} - Motama` : ""}
+              placeholder={p.name ? `${p.name} - Mottama` : ""}
               onChange={(e) => set("seoTitle", e.target.value)}
-              hint={`${(p.seoTitle || `${p.name} - Motama`).length} of about 60 characters. Leave empty to use the name.`}
+              hint={`${(p.seoTitle || `${p.name} - Mottama`).length} of about 60 characters. Leave empty to use the name.`}
             />
             <TextArea
               label="Description in Google"

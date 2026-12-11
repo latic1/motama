@@ -285,7 +285,7 @@ export function PaymentSettings() {
           </div>
           <p className="text-[13px] text-muted">
             {p.provider
-              ? "Chosen, not connected. Connecting needs a merchant account in Motama's name, which can take a few weeks to be approved."
+              ? "Chosen, not connected. Connecting needs a merchant account in Mottama's name, which can take a few weeks to be approved."
               : "Not chosen yet. You'll need one before launch; apply early, as approval can take a few weeks."}
           </p>
         </Card>
