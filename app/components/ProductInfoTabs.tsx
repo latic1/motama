@@ -10,6 +10,7 @@ import {
 import { getInfoPage, type InfoSection } from "../data/info-pages";
 import type { Faq } from "../data/products";
 import { SizeChartTable } from "./SizeChartTable";
+import type { ChartId } from "../data/size-chart";
 
 type Props = {
   description?: string;
@@ -17,6 +18,7 @@ type Props = {
   alsoAvailable?: { label: string; href: string };
   care: string[];
   faqs: Faq[];
+  chart: ChartId;
 };
 
 const tabs = [
@@ -106,7 +108,7 @@ export function ProductInfoTabs(props: Props) {
                 you&apos;re between sizes, choose the larger one for a relaxed
                 fit.
               </p>
-              <SizeChartTable />
+              <SizeChartTable chart={props.chart} />
               <Link
                 href="/size-chart"
                 className="self-start text-black underline underline-offset-4"

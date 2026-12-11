@@ -1,8 +1,7 @@
-import { sizeChart } from "../data/size-chart";
+import { sizeCharts, type ChartId } from "../data/size-chart";
 
-const groups = ["Bust", "Waist", "Hips"] as const;
-
-export function SizeChartTable() {
+export function SizeChartTable({ chart = "women" }: { chart?: ChartId }) {
+  const { rows, measures: groups } = sizeCharts[chart];
   return (
     <div className="w-full overflow-x-auto rounded-[10px] ring-1 ring-surface">
       <table className="w-full min-w-[720px] border-collapse text-left text-sm">
@@ -32,7 +31,7 @@ export function SizeChartTable() {
           </tr>
         </thead>
         <tbody>
-          {sizeChart.map((row) => (
+          {rows.map((row) => (
             <tr key={row.uk} className="border-b border-surface even:bg-surface">
               <th scope="row" className="px-4 py-3.5 font-normal uppercase">
                 {row.label}

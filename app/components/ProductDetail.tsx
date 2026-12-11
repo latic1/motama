@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { productImage, type Product, type ProductDetails } from "../data/products";
+import type { ChartId } from "../data/size-chart";
 import { FavouriteButton } from "./FavouriteButton";
 import { PackageIcon, ShieldCheckIcon } from "./icons";
 import { PaymentBadges } from "./PaymentBadges";
@@ -19,7 +20,7 @@ export function ProductDetail({
   pairings,
 }: {
   product: Product;
-  details: { category: ProductDetails["category"]; sizes: string[]; demoCredit?: string };
+  details: { category: ProductDetails["category"]; sizes: string[]; chart: ChartId; demoCredit?: string };
   images: string[];
   /** "Complete the look" products. */
   pairings: Product[];
@@ -220,6 +221,7 @@ export function ProductDetail({
       <SizeChartModal
         open={sizeChartOpen}
         onClose={closeSizeChart}
+        chart={details.chart}
         sizes={details.sizes}
         selected={size}
         onSelect={setSize}

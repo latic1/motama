@@ -184,7 +184,13 @@ function subscribe(listener: () => void) {
     try {
       const parsed = e.newValue ? (JSON.parse(e.newValue) as Saved) : EMPTY;
       const next = normalize(parsed);
-      if (!hasCurrencyMarkers(parsed)) localStorage.setItem(KEY, JSON.stringify(next));
+      if (!hasCurrencyMarkers(parsed)) {
+        try {
+          localStorage.setItem(KEY, JSON.stringify(next));
+        } catch {
+          // Keep the normalized state in memory if storage is blocked.
+        }
+      }
       // Signed out or switched account in another tab: this tab's last order
       // belongs to the previous person, so drop it too.
       if (next.current !== saved.current) setLastOrder(null);

@@ -194,7 +194,7 @@ export type ProductDetails = {
   category: string;
   /** Extra gallery photos in /images/products/gallery, after the main photo. */
   galleryCount: number;
-  /** Only set if this piece doesn't come in the usual UK 6–18 range. */
+  /** Only set if this piece doesn't come in the usual range (women UK 6–18, men UK 36–46). */
   sizes?: string[];
   description: string;
   /** Model fit note, shown in italics after the description. */
@@ -285,6 +285,26 @@ export const defaultSizes = [
   "UK 18",
 ];
 
+// Men's pieces come in chest sizes (see menSizeChart in size-chart.ts).
+export const defaultMenSizes = ["UK 36", "UK 38", "UK 40", "UK 42", "UK 44", "UK 46"];
+
+const menSlugs = new Set<string>([
+  "minimalist-fashion-outfit",
+  "man-white-tshirt",
+  "young-man-casual",
+  "young-man-streetwear",
+  "pink-suit-men",
+  "model-floral-shirt",
+  "young-man-vibrant-jacket",
+]);
+
+/** Which size chart a product uses. */
+export const chartFor = (slug: string): "women" | "men" => (menSlugs.has(slug) ? "men" : "women");
+
+/** The sizes a product comes in: its own list, or the usual range for its chart. */
+export const sizesFor = (slug: string) =>
+  getDetails(slug)?.sizes ?? (chartFor(slug) === "men" ? defaultMenSizes : defaultSizes);
+
 export const defaultCare = [
   "Machine wash cold on a gentle cycle with similar colours.",
   "Do not bleach or tumble dry.",
@@ -364,12 +384,4 @@ export const womenProducts = [
   ]),
 ];
 
-export const menProducts = pick([
-  "minimalist-fashion-outfit",
-  "man-white-tshirt",
-  "young-man-casual",
-  "young-man-streetwear",
-  "pink-suit-men",
-  "model-floral-shirt",
-  "young-man-vibrant-jacket",
-]);
+export const menProducts = pick([...menSlugs] as Slug[]);

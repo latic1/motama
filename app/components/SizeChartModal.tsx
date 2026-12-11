@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { measuringTips, sizeChart } from "../data/size-chart";
+import { sizeCharts, type ChartId } from "../data/size-chart";
 import { CloseIcon } from "./icons";
 import { useFocusTrap } from "../lib/useFocusTrap";
 
@@ -12,12 +12,15 @@ type Unit = "in" | "cm";
 export function SizeChartModal({
   open,
   onClose,
+  chart = "women",
   sizes,
   selected,
   onSelect,
 }: {
   open: boolean;
   onClose: () => void;
+  /** Which chart to show: the product's women's or men's sizes. */
+  chart?: ChartId;
   /** Sizes this product comes in; others are shown greyed out. */
   sizes?: string[];
   /** The size currently chosen on the product page, highlighted in the chart. */
@@ -40,6 +43,7 @@ export function SizeChartModal({
     };
   }, [open, onClose]);
 
+  const { title, rows, tips, measures } = sizeCharts[chart];
   const pick = (i: 0 | 1) => (pair: [number, number]) => pair[i];
   const value = pick(unit === "in" ? 0 : 1);
 
@@ -90,7 +94,7 @@ export function SizeChartModal({
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 md:px-8 md:pb-8">
               <div className="flex items-center justify-between gap-4 pb-3">
-                <p className="text-sm leading-[1.4] uppercase">Women</p>
+                <p className="text-sm leading-[1.4] uppercase">{title}</p>
                 <div role="radiogroup" aria-label="Units" className="flex rounded-full bg-surface p-1 text-sm">
                   {(["in", "cm"] as const).map((u) => (
                     <button
@@ -110,17 +114,17 @@ export function SizeChartModal({
               </div>
 
               <table className="w-full border-collapse text-left text-sm">
-                <caption className="sr-only">Women&apos;s sizes and body measurements in {unit === "in" ? "inches" : "centimetres"}</caption>
+                <caption className="sr-only">{title}&apos;s sizes and body measurements in {unit === "in" ? "inches" : "centimetres"}</caption>
                 <thead>
                   <tr className="border-b border-black text-xs tracking-[0.04em] text-muted uppercase">
                     <th scope="col" className="py-2.5 pr-2 font-normal">Size</th>
-                    <th scope="col" className="px-2 py-2.5 text-right font-normal">Bust</th>
+                    <th scope="col" className="px-2 py-2.5 text-right font-normal">{measures[0]}</th>
                     <th scope="col" className="px-2 py-2.5 text-right font-normal">Waist</th>
                     <th scope="col" className="py-2.5 pl-2 text-right font-normal">Hips</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sizeChart.map((row) => {
+                  {rows.map((row) => {
                     const offered = !sizes || sizes.includes(row.uk);
                     const isSelected = row.uk === selected;
                     return (
@@ -169,7 +173,7 @@ export function SizeChartModal({
                   How to measure
                 </h3>
                 <ul className="grid gap-3 sm:grid-cols-3">
-                  {measuringTips.map((t) => (
+                  {tips.map((t) => (
                     <li key={t.name} className="flex flex-col gap-1 rounded-[2px] bg-surface p-3.5">
                       <span className="text-sm font-medium">{t.name}</span>
                       <span className="text-[13px] leading-[1.5] text-black/70">{t.how}</span>

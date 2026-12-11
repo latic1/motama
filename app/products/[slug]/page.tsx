@@ -13,7 +13,8 @@ import {
 import {
   allProducts,
   defaultCare,
-  defaultSizes,
+  chartFor,
+  sizesFor,
   getCompleteTheLook,
   getProduct,
   getDetails,
@@ -72,7 +73,8 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         pairings={getCompleteTheLook(slug)}
         details={{
           category: details?.category ?? "Motama",
-          sizes: details?.sizes ?? defaultSizes,
+          sizes: sizesFor(slug),
+          chart: chartFor(slug),
           demoCredit: details?.demoCredit,
         }}
       />
@@ -82,6 +84,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         alsoAvailable={details?.alsoAvailable}
         care={details?.care ?? defaultCare}
         faqs={[...(details?.faqs ?? []), ...sharedFaqs]}
+        chart={chartFor(slug)}
       />
       <section className="flex w-full flex-col gap-3">
         <SectionTitle
