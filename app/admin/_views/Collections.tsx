@@ -19,7 +19,8 @@ import {
   Toggle,
   useDraft,
 } from "../_components/ui";
-import { admin, newId, useAdmin } from "../_lib/store";
+import { createCollection, deleteCollection, saveCollection } from "../_lib/catalog-actions";
+import { useAdmin } from "../_lib/store";
 import type { Collection } from "../_lib/types";
 
 export function CollectionList() {
@@ -33,16 +34,9 @@ export function CollectionList() {
           <button
             type="button"
             className={btn.primary}
-            onClick={() => {
-              const id = newId("c-");
-              admin.update((s) => ({
-                ...s,
-                collections: [
-                  ...s.collections,
-                  { id, name: "New collection", slug: "", description: "", visible: false, onHome: false, productIds: [] },
-                ],
-              }));
-              router.push(`/admin/collections/${id}`);
+            onClick={async () => {
+              const result = await createCollection();
+              if (result.ok) router.push(`/admin/collections/${result.id}`);
             }}
           >
             <PlusIcon className="size-5" />
@@ -182,13 +176,9 @@ function CollectionEditor({ source }: { source: Collection }) {
           <ConfirmButton
             label="Delete collection"
             confirmLabel="Yes, delete it"
-            onConfirm={() => {
-              admin.update((s) => ({
-                ...s,
-                collections: s.collections.filter((x) => x.id !== c.id),
-                products: s.products.map((p) => ({ ...p, collectionIds: p.collectionIds.filter((x) => x !== c.id) })),
-              }));
-              router.push("/admin/collections");
+            onConfirm={async () => {
+              const result = await deleteCollection(c.id);
+              if (result.ok) router.push("/admin/collections");
             }}
           />
         </div>
@@ -196,19 +186,10 @@ function CollectionEditor({ source }: { source: Collection }) {
       <SaveBar
         dirty={dirty}
         onDiscard={discard}
-        onSave={() =>
-          admin.update((s) => ({
-            ...s,
-            collections: s.collections.map((x) => (x.id === c.id ? c : x)),
-            // Keep each product's own collection ticks in step with this list.
-            products: s.products.map((p) => {
-              const inIt = c.productIds.includes(p.id);
-              const had = p.collectionIds.includes(c.id);
-              if (inIt === had) return p;
-              return { ...p, collectionIds: inIt ? [...p.collectionIds, c.id] : p.collectionIds.filter((x) => x !== c.id) };
-            }),
-          }))
-        }
+        onSave={async () => {
+          const result = await saveCollection(c);
+          if (!result.ok) return result.error;
+        }}
       />
     </>
   );

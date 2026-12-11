@@ -10,9 +10,12 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "admin:create-owner": "node scripts/create-owner.mjs"
+    "admin:create-owner": "node scripts/create-owner.mjs",
+    "db:seed-catalog": "tsx scripts/seed-catalog.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@neon/config": "^1.14.20",
     "@neon/env": "^2.1.23",
     "@vercel/functions": "^4.0.0",
@@ -35,6 +38,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

@@ -1,12 +1,14 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useContext, useMemo, useSyncExternalStore } from "react";
+import { CatalogContext } from "./catalog-context";
 import { seed } from "./seed";
 import type { AdminState } from "./types";
 
-// PREVIEW ONLY: the admin keeps its data in this browser (localStorage) until
-// the database exists. Every screen goes through `useAdmin` and `admin.update`,
-// so swapping this file for real server calls leaves the screens unchanged.
+// Products and collections come from the database (see catalog.ts and
+// catalog-actions.ts) and are saved with server actions. Everything else is
+// still PREVIEW data kept in this browser (localStorage) until its own tables
+// are connected. Every screen reads through `useAdmin`.
 
 // Old spelling kept on purpose: renaming it would clear saved preview edits.
 const KEY = "motama-admin-preview";
@@ -102,8 +104,14 @@ const getSnapshot = () => {
   return state;
 };
 
-export function useAdmin() {
-  return useSyncExternalStore(subscribe, getSnapshot, () => SERVER);
+export function useAdmin(): AdminState {
+  const local = useSyncExternalStore(subscribe, getSnapshot, () => SERVER);
+  const catalog = useContext(CatalogContext);
+  // The database's products and collections replace the preview ones.
+  return useMemo(
+    () => (catalog ? { ...local, products: catalog.products, collections: catalog.collections } : local),
+    [local, catalog],
+  );
 }
 
 export const newId = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 9)}`;
