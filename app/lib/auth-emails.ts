@@ -1,0 +1,67 @@
+import "server-only";
+
+import { sendEmail } from "./email";
+import { buildEmail, siteUrl } from "./email-layout";
+import { withinHourlyLimit } from "./limits";
+
+// Emails about someone's account. They're always sent: people can't get back
+// into their account without them, so there's no switch in the admin.
+
+type Person = { id: string; name: string; email: string };
+
+// Links can be asked for by anyone who knows an address, so each account gets
+// a few an hour however many computers ask.
+const PER_HOUR = 5;
+
+/** Runs in the background, so a problem is logged rather than thrown. */
+async function send(what: string, user: Person, build: () => ReturnType<typeof buildEmail>, limited = true) {
+  try {
+    if (limited && !(await withinHourlyLimit(`email:${what}:${user.id}`, PER_HOUR))) return;
+    await sendEmail({ to: user.email, ...build() });
+  } catch (e) {
+    console.error(`The ${what} email failed`, e);
+  }
+}
+
+export const sendPasswordResetEmail = (user: Person, token: string) =>
+  send("password-reset", user, () =>
+    buildEmail({
+      subject: "Reset your Mottama password",
+      heading: "Reset your password",
+      paragraphs: [`Hello ${user.name},`, "Use the button below to choose a new password. The link works once, for one hour."],
+      button: { label: "Choose a new password", href: siteUrl(`/account/reset-password?token=${encodeURIComponent(token)}`) },
+      note: "If you didn't ask for this, you can ignore this email. Your password stays the same.",
+    }),
+  );
+
+export const sendPasswordChangedEmail = (user: Person) =>
+  send(
+    "password-changed",
+    user,
+    () =>
+      buildEmail({
+        subject: "Your Mottama password was changed",
+        heading: "Your password was changed",
+        paragraphs: [
+          `Hello ${user.name},`,
+          "The password for your Mottama account was just changed, and every device was signed out. Sign in again with your new password.",
+        ],
+        button: { label: "Sign in", href: siteUrl("/account/sign-in") },
+        note: "If this wasn't you, reset your password straight away and contact us.",
+      }),
+    false,
+  );
+
+export const sendConfirmAddressEmail = (user: Person, url: string) =>
+  send("confirm-address", user, () =>
+    buildEmail({
+      subject: "Confirm your email for Mottama",
+      heading: "Welcome to Mottama",
+      paragraphs: [
+        `Hello ${user.name},`,
+        "Thank you for creating an account. Please confirm this is your email address, so we know your order updates reach you. The link works for 24 hours.",
+      ],
+      button: { label: "Confirm my email", href: url },
+      note: "If you didn't create this account, you can ignore this email.",
+    }),
+  );

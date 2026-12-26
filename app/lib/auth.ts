@@ -3,8 +3,10 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { after } from "next/server";
 import { getDb } from "../db";
 import * as schema from "../db/schema";
+import { sendConfirmAddressEmail, sendPasswordChangedEmail, sendPasswordResetEmail } from "./auth-emails";
 
 // Sign-in with Better Auth, running in this app and storing its data in Neon.
 //
@@ -34,6 +36,24 @@ function createAuth() {
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 12,
+      resetPasswordTokenExpiresIn: 60 * 60, // an hour, as the email says
+      // Whoever knew the old password is signed out too.
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: ({ user, token }) => sendPasswordResetEmail(user, token),
+      onPasswordReset: async ({ user }) => {
+        after(() => sendPasswordChangedEmail(user));
+      },
+    },
+    // Asked for, but not needed to sign in or check out.
+    emailVerification: {
+      sendOnSignUp: true,
+      expiresIn: 60 * 60 * 24, // a day, as the email says
+      sendVerificationEmail: ({ user, url }) => sendConfirmAddressEmail(user, url),
+    },
+    advanced: {
+      // Emails go out after the answer is sent, so how long it takes doesn't
+      // give away whether an address has an account.
+      backgroundTasks: { handler: (task) => after(() => task) },
     },
     user: {
       additionalFields: {
@@ -53,6 +73,9 @@ function createAuth() {
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
         "/sign-up/email": { window: 60 * 10, max: 5 },
+        "/request-password-reset": { window: 60 * 10, max: 5 },
+        "/reset-password": { window: 60 * 10, max: 10 },
+        "/send-verification-email": { window: 60 * 10, max: 3 },
       },
     },
     // Lets server actions set the sign-in cookie. Must be the last plugin.

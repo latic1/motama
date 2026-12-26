@@ -9,7 +9,7 @@ import type { AdminState } from "./types";
 // Products, collections, orders, customers, delivery zones, content (policies,
 // size charts, home page, story, contact) and exchange rates come from the
 // database (catalog.ts, sales.ts, lib/content.ts) and are saved with server
-// actions. Payments, notifications and the owner's details are still PREVIEW
+// actions. Payments and the owner's details are still PREVIEW
 // data kept in this browser (localStorage). Every screen reads through `useAdmin`.
 
 // Old spelling kept on purpose: renaming it would clear saved preview edits.
@@ -124,6 +124,7 @@ export function useAdmin(): AdminState {
               })),
               bufferPercent: catalog.rates.bufferPercent,
               ratesUpdatedAt: catalog.rates.updatedAt,
+              messages: catalog.messages,
             },
           }
         : local,

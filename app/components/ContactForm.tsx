@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
+import { sendContactMessage } from "../lib/contact-actions";
 import { Field, PrimaryButton, textareaClass } from "./account/fields";
 import { useSiteInfo } from "./ShopContent";
 
-// There is no mail server yet, so the form opens the visitor's own email app
-// with the message filled in, addressed to the shop's email (Admin → Content →
-// Contact and social). WhatsApp and phone are offered too when they're set.
+// Sends the message to the shop's email (Admin → Content → Contact and
+// social). WhatsApp and phone are offered too when they're set.
 export function ContactForm() {
-  const [opened, setOpened] = useState(false);
+  const [result, setResult] = useState<"sent" | { error: string } | null>(null);
+  const [pending, startTransition] = useTransition();
   const { email: CONTACT_EMAIL, whatsapp, phone } = useSiteInfo();
   const digits = (n: string) => n.replace(/[^\d]/g, "");
   // wa.me needs the country code: a local Ghana number (024…) becomes 23324….
@@ -16,18 +17,25 @@ export function ContactForm() {
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const d = new FormData(e.currentTarget);
-    const s = (k: string) => String(d.get(k) ?? "").trim();
-    const order = s("order");
-    const subject = order ? `Question about order ${order}` : "Question for Mottama";
-    const body = [
-      s("message"),
-      "",
-      `${s("name")} (${s("email")})`,
-      ...(order ? [`Order number: ${order}`] : []),
-    ].join("\n");
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setOpened(true);
+    const form = e.currentTarget;
+    const d = new FormData(form);
+    const s = (k: string) => String(d.get(k) ?? "");
+    setResult(null);
+    startTransition(async () => {
+      try {
+        const r = await sendContactMessage({
+          name: s("name"),
+          email: s("email"),
+          order: s("order"),
+          message: s("message"),
+          website: s("website"),
+        });
+        if (r.ok) form.reset();
+        setResult(r.ok ? "sent" : { error: r.error });
+      } catch {
+        setResult({ error: "Your message couldn't be sent. Check your connection and try again." });
+      }
+    });
   };
 
   return (
@@ -59,6 +67,8 @@ export function ContactForm() {
       className="flex flex-col gap-5 rounded-[10px] bg-surface p-6 md:p-8"
     >
       <h2 className="text-xl leading-[1.4] font-medium">Send us a message</h2>
+      {/* Locked while sending, so nothing typed meanwhile is lost when the form clears. */}
+      <fieldset disabled={pending} className="flex min-w-0 flex-col gap-5 disabled:opacity-60">
       <div className="grid gap-5 md:grid-cols-2">
         <Field label="Name" name="name" autoComplete="name" required />
         <Field label="Email" name="email" type="email" autoComplete="email" required />
@@ -68,14 +78,21 @@ export function ContactForm() {
         <span className="text-sm font-medium">Message</span>
         <textarea name="message" required rows={5} className={textareaClass} />
       </label>
-      <PrimaryButton type="submit" className="self-start">
-        Send message
+      </fieldset>
+      {/* Hidden from people; bots that fill in everything give themselves away. */}
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+      <PrimaryButton type="submit" className="self-start" disabled={pending}>
+        {pending ? "Sending…" : "Send message"}
       </PrimaryButton>
-      {opened && (
+      {result === "sent" && (
         <p role="status" className="text-sm text-black/70">
-          Your email app should now open with your message ready to send. If it
-          didn&apos;t, email us at{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`} className="text-black underline underline-offset-4">
+          Thank you, your message has been sent. We&apos;ll reply by email.
+        </p>
+      )}
+      {result && result !== "sent" && (
+        <p role="alert" className="text-sm text-sale">
+          {result.error} You can also email us at{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-4">
             {CONTACT_EMAIL}
           </a>
           .

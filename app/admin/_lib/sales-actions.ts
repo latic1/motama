@@ -2,10 +2,12 @@
 
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { refresh, updateTag } from "next/cache";
+import { after } from "next/server";
 import { getDb } from "../../db";
 import { addresses, customers, deliveryZones, orderEvents, orderItems, orders, products, productPhotos, user } from "../../db/schema";
 import { CATALOG_TAG } from "../../lib/catalog";
 import { DELIVERY_TAG } from "../../lib/delivery";
+import { emailCustomerAboutOrder, type OrderEmailEvent } from "../../lib/order-emails";
 import { REGIONS } from "../../components/account/regions";
 import { requireOwner } from "./owner";
 import type { DeliveryZone, Order } from "./types";
@@ -74,6 +76,8 @@ export async function updateOrder(id: string, change: OrderChange): Promise<Sale
     const event = (t: string, kind: "timeline" | "note" = "timeline") =>
       tx.insert(orderEvents).values({ orderId: id, kind, text: t, by: BY });
     let stockChanged = false;
+    /** What to tell the customer, once this is saved. */
+    let tell: OrderEmailEvent | null = null;
 
     switch (change?.kind) {
       case "paid": {
@@ -85,6 +89,7 @@ export async function updateOrder(id: string, change: OrderChange): Promise<Sale
           .set({ paymentStatus: "paid", paymentMethod: o.paymentMethod ?? "momo_manual", paymentReference: reference })
           .where(eq(orders.id, id));
         await event(`Marked as paid by Mobile Money (${reference})`);
+        tell = { kind: "paymentConfirmed" };
         break;
       }
       case "advance": {
@@ -95,6 +100,7 @@ export async function updateOrder(id: string, change: OrderChange): Promise<Sale
         const tracking = next === "shipped" ? text(change.tracking, 200) : o.tracking;
         await tx.update(orders).set({ stage: next, tracking }).where(eq(orders.id, id));
         await event(next === "shipped" && tracking ? `${STAGE_TEXT[next]} (${tracking})` : STAGE_TEXT[next]);
+        if (next === "shipped" || next === "delivered") tell = { kind: next };
         break;
       }
       case "refund": {
@@ -109,6 +115,7 @@ export async function updateOrder(id: string, change: OrderChange): Promise<Sale
           .where(eq(orders.id, id));
         const reason = text(change.reason, 300);
         await event(`Refunded ${cedisText(amount)}${reason ? `: ${reason}` : ""}`);
+        tell = { kind: "refunded", pesewas: amount };
         break;
       }
       case "cancel": {
@@ -125,6 +132,7 @@ export async function updateOrder(id: string, change: OrderChange): Promise<Sale
         await event(
           `Order cancelled${paid ? " and refunded in full" : ""}${change.restock === true ? "; items back in stock" : ""}`,
         );
+        tell = { kind: "cancelled", pesewas: paid ? total - o.refundedPesewas : 0 };
         break;
       }
       case "note": {
@@ -137,11 +145,14 @@ export async function updateOrder(id: string, change: OrderChange): Promise<Sale
         return { ...fail("That change isn't possible."), stockChanged };
     }
     await tx.update(orders).set({ updatedAt: new Date() }).where(eq(orders.id, id));
-    return { ok: true as const, stockChanged };
+    return { ok: true as const, stockChanged, tell };
   });
   if (result.stockChanged) updateTag(CATALOG_TAG);
-  if (result.ok) refresh();
-  return result.ok ? { ok: true } : fail(result.error);
+  if (!result.ok) return fail(result.error);
+  const { tell } = result;
+  if (tell) after(() => emailCustomerAboutOrder(id, tell));
+  refresh();
+  return { ok: true };
 }
 
 /** A problem with what was entered; shown to the owner as it is. */

@@ -6,7 +6,7 @@ import { getDb } from "../db";
 import { exchangeRates, siteContent } from "../db/schema";
 import { defaultContent } from "./content-defaults";
 import { DEFAULT_RATES } from "./rates";
-import { CONTENT_KEYS, FOREIGN, type ContentKey, type ShopRates, type SiteContent } from "./content-types";
+import { CONTENT_KEYS, DEFAULT_MESSAGES, FOREIGN, type ContentKey, type MessageSettings, type ShopRates, type SiteContent } from "./content-types";
 
 // The owner's wording and exchange rates, read from the database. Anything not
 // saved yet falls back to the built-in copy (content-defaults.ts). Cached until
@@ -18,7 +18,10 @@ export const CONTENT_TAG = "content";
 export const CURRENCY_KEY = "currency";
 export type CurrencyExtras = { roundTo: Partial<ShopRates["roundTo"]>; bufferPercent: number };
 
-export type ShopContent = { content: SiteContent; rates: ShopRates };
+/** site_content key for which emails are sent. */
+export const MESSAGES_KEY = "messages";
+
+export type ShopContent = { content: SiteContent; rates: ShopRates; messages: MessageSettings };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -103,5 +106,10 @@ export async function getShopContent(): Promise<ShopContent> {
       if (step && Number.isFinite(step) && step > 0) rates.roundTo[code] = step;
     }
   }
-  return { content, rates };
+  const saved = rows.find((r) => r.key === MESSAGES_KEY)?.value as Partial<MessageSettings> | undefined;
+  const messages: MessageSettings = {
+    email: { ...DEFAULT_MESSAGES.email, ...saved?.email },
+    ownerNewOrder: saved?.ownerNewOrder ?? DEFAULT_MESSAGES.ownerNewOrder,
+  };
+  return { content, rates, messages };
 }

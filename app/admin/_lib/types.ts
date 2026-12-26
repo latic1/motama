@@ -1,7 +1,7 @@
 // Shapes of everything the admin edits. They mirror the database tables
 // (Neon + Drizzle). Content shapes are shared with the shop: see content-types.ts.
 
-import type { HomeContent, Policy, SiteContent, SiteInfo, StoryContent } from "../../lib/content-types";
+import type { HomeContent, MessageSettings, Policy, SiteContent, SiteInfo, StoryContent } from "../../lib/content-types";
 export type { ChartRow, Policy, PolicySection } from "../../lib/content-types";
 
 export type ProductStatus = "live" | "draft" | "archived";
@@ -144,9 +144,6 @@ export type DeliveryZone = {
 };
 
 
-export type NotificationEvent = "orderPlaced" | "paymentConfirmed" | "shipped" | "delivered" | "refunded" | "signInCode";
-export type Channel = "whatsapp" | "sms" | "email";
-
 export type AdminState = {
   version: number;
   products: AdminProduct[];
@@ -170,8 +167,7 @@ export type AdminState = {
       cards: boolean;
       manualMomo: { on: boolean; number: string; name: string };
     };
-    notifications: Record<NotificationEvent, Record<Channel, boolean>>;
-    ownerAlerts: { whatsapp: boolean; email: boolean };
+    messages: MessageSettings;
     owner: { name: string; email: string; phone: string };
   };
 };

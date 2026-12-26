@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -72,6 +73,9 @@ export function SignIn() {
           <Button type="submit" disabled={busy || !email.trim() || !password}>
             {busy ? "Signing in…" : "Sign in"}
           </Button>
+          <Link href="/account/forgot-password" className="self-center py-2 text-sm underline underline-offset-4">
+            Forgot your password?
+          </Link>
         </form>
       </div>
     </main>
