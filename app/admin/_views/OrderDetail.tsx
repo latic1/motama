@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ChatIcon, MailIcon, PhoneIcon } from "../_components/icons";
 import { nextStage, OrderProgress, PaymentBadge, stageLabel } from "../_components/OrderProgress";
 import {
   Badge,
-  btn,
   Card,
   Checkbox,
   ConfirmButton,
@@ -99,12 +99,12 @@ function OrderDetail({ o }: { o: Order }) {
           <Card title={stageLabel(o)}>
             <OrderProgress o={o} size="large" />
             {error && (
-              <p role="alert" className="text-[15px] text-sale">
+              <p role="alert" className="text-[15px] text-destructive">
                 {error}
               </p>
             )}
             {o.payment.status === "awaiting" && !o.cancelled ? (
-              <div className="flex flex-col gap-3 rounded-[2px] bg-ribbon/40 p-3">
+              <div className="flex flex-col gap-3 rounded-md bg-ribbon/40 p-3">
                 <p className="text-[15px]">
                   Waiting for <strong className="font-semibold">{cedis(total)}</strong>
                   {o.source === "website" ? " from the customer. Arrange payment with them, " : " by Mobile Money. "}
@@ -118,14 +118,13 @@ function OrderDetail({ o }: { o: Order }) {
                     onChange={(e) => setReference(e.target.value)}
                     placeholder="e.g. 7012345678"
                   />
-                  <button
+                  <Button
                     type="button"
-                    className={btn.primary}
                     disabled={!reference.trim() || busy}
                     onClick={() => act({ kind: "paid", reference })}
                   >
                     Mark as paid
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -140,16 +139,16 @@ function OrderDetail({ o }: { o: Order }) {
                       hint="Optional. The customer sees it in their account."
                     />
                   )}
-                  <button type="button" className={`${btn.primary} sm:self-start`} disabled={busy} onClick={advance}>
+                  <Button type="button" className="sm:self-start" disabled={busy} onClick={advance}>
                     {next.action}
-                  </button>
+                  </Button>
                 </div>
               )
             )}
           </Card>
 
           <Card title={`Items (${o.items.reduce((n, it) => n + it.qty, 0)})`}>
-            <ul className="-my-2 divide-y divide-black/10">
+            <ul className="-my-2 divide-y">
               {o.items.map((it, i) => (
                 <li key={i} className="flex gap-3 py-3">
                   <Thumb src={it.photo} size={56} />
@@ -157,12 +156,12 @@ function OrderDetail({ o }: { o: Order }) {
                     <Link href={`/admin/products/${it.productId}`} className="text-[15px] font-medium hover:underline">
                       {it.name}
                     </Link>
-                    <span className="text-[14px] text-muted">
+                    <span className="text-[14px] text-muted-foreground">
                       Size {it.size} · {it.qty} × {cedis(it.price)}
                     </span>
                     {it.note && (
-                      <p className="mt-1 rounded-[2px] border-l-2 border-black bg-surface px-2.5 py-1.5 text-[14px]">
-                        <span className="text-muted">Customer&apos;s note: </span>
+                      <p className="mt-1 rounded-md border-l-2 border-black bg-muted px-2.5 py-1.5 text-[14px]">
+                        <span className="text-muted-foreground">Customer&apos;s note: </span>
                         {it.note}
                       </p>
                     )}
@@ -171,7 +170,7 @@ function OrderDetail({ o }: { o: Order }) {
                 </li>
               ))}
             </ul>
-            <dl className="flex flex-col gap-1.5 border-t border-black/10 pt-3 text-[15px]">
+            <dl className="flex flex-col gap-1.5 border-t border-border pt-3 text-[15px]">
               {(
                 [
                   ["Items", orderSubtotal(o)],
@@ -181,7 +180,7 @@ function OrderDetail({ o }: { o: Order }) {
                 ].filter(Boolean) as [string, number][]
               ).map(([label, v]) => (
                 <div key={label} className="flex justify-between">
-                  <dt className="text-muted">{label}</dt>
+                  <dt className="text-muted-foreground">{label}</dt>
                   <dd className="tabular-nums">{v < 0 ? `−${cedis(-v)}` : v === 0 ? "Free" : cedis(v)}</dd>
                 </div>
               ))}
@@ -190,13 +189,13 @@ function OrderDetail({ o }: { o: Order }) {
                 <dd className="tabular-nums">{cedis(total)}</dd>
               </div>
               {o.payment.refunded > 0 && (
-                <div className="flex justify-between text-sale">
+                <div className="flex justify-between text-destructive">
                   <dt>Refunded</dt>
                   <dd className="tabular-nums">−{cedis(o.payment.refunded)}</dd>
                 </div>
               )}
               {o.shownCurrency !== "GHS" && (
-                <p className="pt-1 text-[13px] text-muted">
+                <p className="pt-1 text-[13px] text-muted-foreground">
                   The customer shopped in {o.shownCurrency}: about {money(Math.round(total / o.shownRate), o.shownCurrency)} at{" "}
                   {money(1, o.shownCurrency)} = {cedis(o.shownRate)}.
                 </p>
@@ -207,14 +206,15 @@ function OrderDetail({ o }: { o: Order }) {
           <Card title="Notes and history">
             <div className="flex flex-col gap-2">
               <TextArea label="Add a note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} hint="Only you see notes." />
-              <button
+              <Button
                 type="button"
-                className={`${btn.secondary} self-start`}
+                variant="outline"
+                className="self-start"
                 disabled={!note.trim() || busy}
                 onClick={() => act({ kind: "note", text: note }, () => setNote(""))}
               >
                 Save note
-              </button>
+              </Button>
             </div>
             <ol className="flex flex-col">
               {[...o.notes.map((n) => ({ ...n, note: true })), ...o.timeline.map((t) => ({ ...t, note: false }))]
@@ -223,8 +223,8 @@ function OrderDetail({ o }: { o: Order }) {
                   <li key={i} className="relative flex gap-3 pb-4 pl-5 before:absolute before:top-2 before:bottom-0 before:left-[3px] before:w-px before:bg-black/10 last:pb-0 last:before:hidden">
                     <span className={`absolute top-1.5 left-0 size-[7px] rounded-full ${t.note ? "bg-ribbon ring-1 ring-black/40" : "bg-black"}`} />
                     <div className="flex flex-col gap-0.5">
-                      <p className={`text-[15px] ${t.note ? "rounded-[2px] bg-surface px-2 py-1" : ""}`}>{t.text}</p>
-                      <p className="text-[12px] text-muted">
+                      <p className={`text-[15px] ${t.note ? "rounded-md bg-muted px-2 py-1" : ""}`}>{t.text}</p>
+                      <p className="text-[12px] text-muted-foreground">
                         {dateTime(t.at)}
                         {t.by ? ` · ${t.by}` : ""}
                       </p>
@@ -245,20 +245,20 @@ function OrderDetail({ o }: { o: Order }) {
               ) : (
                 <span className="text-[15px] font-medium">{o.address.name}</span>
               )}
-              <span className="text-[14px] text-muted">{o.address.phone}</span>
-              {customer?.email && <span className="text-[14px] text-muted">{customer.email}</span>}
+              <span className="text-[14px] text-muted-foreground">{o.address.phone}</span>
+              {customer?.email && <span className="text-[14px] text-muted-foreground">{customer.email}</span>}
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <a href={`https://wa.me/${phoneDigits(o.address.phone)}`} target="_blank" rel="noreferrer" className={`${btn.secondary} px-2`}>
+              <a href={`https://wa.me/${phoneDigits(o.address.phone)}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", className: "px-2" })}>
                 <ChatIcon className="size-5" />
                 <span className="sr-only sm:not-sr-only">WhatsApp</span>
               </a>
-              <a href={`tel:+${phoneDigits(o.address.phone)}`} className={`${btn.secondary} px-2`}>
+              <a href={`tel:+${phoneDigits(o.address.phone)}`} className={buttonVariants({ variant: "outline", className: "px-2" })}>
                 <PhoneIcon className="size-5" />
                 <span className="sr-only sm:not-sr-only">Call</span>
               </a>
               {customer?.email ? (
-                <a href={`mailto:${customer.email}?subject=Your Mottama order %23${o.number}`} className={`${btn.secondary} px-2`}>
+                <a href={`mailto:${customer.email}?subject=Your Mottama order %23${o.number}`} className={buttonVariants({ variant: "outline", className: "px-2" })}>
                   <MailIcon className="size-5" />
                   <span className="sr-only sm:not-sr-only">Email</span>
                 </a>
@@ -292,7 +292,7 @@ function OrderDetail({ o }: { o: Order }) {
               <Detail label="Reference">{o.payment.reference}</Detail>
             </dl>
             {paidUp && refundable > 0 && !o.cancelled && (
-              <details className="group border-t border-black/10 pt-3">
+              <details className="group border-t border-border pt-3">
                 <summary className="flex h-11 cursor-pointer list-none items-center text-[15px] font-medium underline-offset-4 hover:underline">
                   Give a refund
                 </summary>
@@ -304,12 +304,11 @@ function OrderDetail({ o }: { o: Order }) {
                     hint={`Up to ${cedis(refundable)}.`}
                   />
                   <TextField label="Reason" value={refundWhy} onChange={(e) => setRefundWhy(e.target.value)} placeholder="e.g. Wrong size, returned" />
-                  <p className="text-[13px] text-muted">
+                  <p className="text-[13px] text-muted-foreground">
                     Once a payment provider is connected, this sends the money back. For now it only records the refund.
                   </p>
-                  <button
+                  <Button
                     type="button"
-                    className={btn.primary}
                     disabled={!refund || refund > refundable || busy}
                     onClick={() =>
                       act({ kind: "refund", amount: refund ?? 0, reason: refundWhy }, () => {
@@ -319,7 +318,7 @@ function OrderDetail({ o }: { o: Order }) {
                     }
                   >
                     Record refund
-                  </button>
+                  </Button>
                 </div>
               </details>
             )}
@@ -329,11 +328,16 @@ function OrderDetail({ o }: { o: Order }) {
             <Card title="Cancel order">
               <Checkbox label="Put the items back in stock" checked={restock} onChange={setRestock} />
               {paidUp && refundable > 0 && (
-                <p className="text-[13px] text-muted">The customer has paid. Cancelling records a full refund of {cedis(refundable)}.</p>
+                <p className="text-[13px] text-muted-foreground">The customer has paid. Cancelling records a full refund of {cedis(refundable)}.</p>
               )}
               <ConfirmButton
                 label="Cancel order"
                 confirmLabel="Yes, cancel it"
+                description={
+                  paidUp && refundable > 0
+                    ? `This can't be undone, and records a full refund of ${cedis(refundable)}.`
+                    : "This can't be undone."
+                }
                 onConfirm={() => act({ kind: "cancel", restock })}
               />
             </Card>

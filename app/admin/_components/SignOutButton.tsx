@@ -1,16 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps } from "react";
+import { Button } from "@/components/ui/button";
 import { authClient } from "../../lib/auth-client";
 
-export function SignOutButton({ className, children }: { className?: string; children: ReactNode }) {
+export function SignOutButton(props: Pick<ComponentProps<typeof Button>, "variant" | "className" | "children">) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
-    <button
+    <Button
       type="button"
-      className={className}
+      {...props}
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -18,8 +19,6 @@ export function SignOutButton({ className, children }: { className?: string; chi
         router.replace("/admin/sign-in");
         router.refresh();
       }}
-    >
-      {children}
-    </button>
+    />
   );
 }

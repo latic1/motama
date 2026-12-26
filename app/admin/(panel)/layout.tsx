@@ -16,12 +16,14 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   );
 }
 
+const serverTime = async () => Date.now();
+
 async function OwnerOnly({ children }: { children: React.ReactNode }) {
   await requireOwner();
   // Content and rates are what the shop shows, so the admin edits exactly that.
-  const [catalog, sales, content] = await Promise.all([loadCatalog(), loadSales(), getShopContent()]);
+  const [catalog, sales, content, now] = await Promise.all([loadCatalog(), loadSales(), getShopContent(), serverTime()]);
   return (
-    <CatalogProvider catalog={{ ...catalog, ...sales, ...content }}>
+    <CatalogProvider catalog={{ ...catalog, ...sales, ...content, now }}>
       <AdminShell>{children}</AdminShell>
     </CatalogProvider>
   );

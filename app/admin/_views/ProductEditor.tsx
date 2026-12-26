@@ -4,15 +4,18 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent } from "react";
 import { defaultCare } from "../../data/products";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CloseIcon, ExternalIcon, PhotoIcon, PlusIcon, UpIcon, DownIcon } from "../_components/icons";
 import {
   Badge,
-  btn,
   Card,
   Checkbox,
+  Choices,
+  chosenClass,
   ConfirmButton,
   Empty,
-  inputClass,
   MoneyField,
   PageHeader,
   SaveBar,
@@ -24,7 +27,6 @@ import {
   useDraft,
 } from "../_components/ui";
 import { convert, money } from "../_lib/format";
-import { TODAY } from "../_lib/seed";
 import { getPhotoUploadLink, saveProduct } from "../_lib/catalog-actions";
 import { useAdmin } from "../_lib/store";
 import type { AdminProduct } from "../_lib/types";
@@ -63,7 +65,7 @@ const blank = (): AdminProduct => ({
   faqs: [],
   seoTitle: "",
   seoDescription: "",
-  updatedAt: TODAY,
+  updatedAt: "",
 });
 
 /** /admin/products/[id]: the id is only known in the browser. */
@@ -164,7 +166,7 @@ function Editor({ source }: { source: AdminProduct | null }) {
         actions={
           !isNew &&
           p.status === "live" && (
-            <Link href={`/products/${p.slug}`} target="_blank" className={btn.secondary}>
+            <Link href={`/products/${p.slug}`} target="_blank" className={buttonVariants({ variant: "outline" })}>
               View on shop
               <ExternalIcon className="size-4" />
             </Link>
@@ -174,7 +176,7 @@ function Editor({ source }: { source: AdminProduct | null }) {
 
       <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-4 md:gap-6">
-          <Card title="Photos" aside={<span className="text-[13px] text-muted">The first photo is the main one</span>}>
+          <Card title="Photos" aside={<span className="text-[13px] text-muted-foreground">The first photo is the main one</span>}>
             {p.photos.length > 0 && (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                 {p.photos.map((ph, i) => (
@@ -188,37 +190,40 @@ function Editor({ source }: { source: AdminProduct | null }) {
                       )}
                     </div>
                     <div className="flex items-center justify-between">
-                      <button
+                      <Button
                         type="button"
-                        className={btn.icon}
+                        variant="ghost"
+                        size="icon"
                         disabled={i === 0}
                         onClick={() => movePhoto(i, -1)}
                         aria-label={`Move photo ${i + 1} earlier`}
                       >
                         <UpIcon className="size-5 -rotate-90" />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
-                        className={btn.icon}
+                        variant="ghost"
+                        size="icon"
                         disabled={i === p.photos.length - 1}
                         onClick={() => movePhoto(i, 1)}
                         aria-label={`Move photo ${i + 1} later`}
                       >
                         <DownIcon className="size-5 -rotate-90" />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
-                        className={`${btn.icon} text-sale`}
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive hover:text-destructive"
                         onClick={() => set("photos", p.photos.filter((_, k) => k !== i))}
                         aria-label={`Remove photo ${i + 1}`}
                       >
-                        <CloseIcon className="size-5" />
-                      </button>
+                        <CloseIcon />
+                      </Button>
                     </div>
-                    <input
+                    <Input
                       aria-label={`Description of photo ${i + 1}, for people who can't see it`}
                       placeholder="Describe the photo"
-                      className={`${inputClass} h-9 text-[14px]`}
                       value={ph.alt}
                       onChange={(e) => set("photos", p.photos.map((x, k) => (k === i ? { ...x, alt: e.target.value } : x)))}
                     />
@@ -227,7 +232,7 @@ function Editor({ source }: { source: AdminProduct | null }) {
               </ul>
             )}
             {photoError && (
-              <p role="alert" className="text-[14px] text-sale">
+              <p role="alert" className="text-[14px] text-destructive">
                 {photoError}
               </p>
             )}
@@ -235,11 +240,11 @@ function Editor({ source }: { source: AdminProduct | null }) {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[2px] border border-dashed border-black/25 px-4 py-5 text-center transition-colors hover:border-black"
+              className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-black/25 px-4 py-5 text-center transition-colors hover:border-black"
             >
               <PhotoIcon className="size-6" />
               <span className="text-[15px] font-medium">{uploading ? `Uploading ${uploading}…` : "Add photos"}</span>
-              <span className="text-[13px] text-muted">Take a photo or choose from your phone. Upright photos look best.</span>
+              <span className="text-[13px] text-muted-foreground">Take a photo or choose from your phone. Upright photos look best.</span>
             </button>
           </Card>
 
@@ -303,7 +308,7 @@ function Editor({ source }: { source: AdminProduct | null }) {
               onChange={(on) => set("salePrice", on ? Math.round(p.price * 0.8) : null)}
             />
             {effective > 0 && (
-              <p className="rounded-[2px] bg-surface px-3 py-2.5 text-[14px] leading-relaxed">
+              <p className="rounded-md bg-muted px-3 py-2.5 text-[14px] leading-relaxed">
                 Shoppers abroad see{" "}
                 {settings.currencies.map((c, i) => (
                   <span key={c.code}>
@@ -336,35 +341,33 @@ function Editor({ source }: { source: AdminProduct | null }) {
             />
             <fieldset className="flex flex-col gap-2">
               <legend className="pb-2 text-sm font-medium">Sizes it comes in</legend>
-              <div className="flex flex-wrap gap-2">
-                {sizeOptions.map((s) => {
-                  const on = p.sizes.includes(s);
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => set("sizes", on ? p.sizes.filter((x) => x !== s) : sizeOptions.filter((x) => x === s || p.sizes.includes(x)))}
-                      className={`h-11 min-w-14 cursor-pointer rounded-[2px] border px-3 text-[15px] transition-colors ${
-                        on ? "border-black bg-black text-white" : "border-black/15 hover:border-black"
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  );
-                })}
-              </div>
+              <ToggleGroup
+                type="multiple"
+                variant="outline"
+                spacing={2}
+                aria-label="Sizes it comes in"
+                value={p.sizes}
+                // Kept in the chart's order, whichever was tapped first.
+                onValueChange={(v) => set("sizes", sizeOptions.filter((x) => v.includes(x)))}
+                className="w-full flex-wrap"
+              >
+                {sizeOptions.map((s) => (
+                  <ToggleGroupItem key={s} value={s} className={`min-w-14 ${chosenClass}`}>
+                    {s}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
               <div className="flex gap-2 pt-1">
-                <input
+                <Input
                   aria-label="Another size"
                   placeholder="Another size, e.g. UK 20"
-                  className={`${inputClass} max-w-60`}
+                  className="max-w-60"
                   value={newSize}
                   onChange={(e) => setNewSize(e.target.value)}
                 />
-                <button
+                <Button
                   type="button"
-                  className={btn.secondary}
+                  variant="outline"
                   disabled={!newSize.trim()}
                   onClick={() => {
                     set("sizes", [...new Set([...p.sizes, newSize.trim()])]);
@@ -372,7 +375,7 @@ function Editor({ source }: { source: AdminProduct | null }) {
                   }}
                 >
                   Add
-                </button>
+                </Button>
               </div>
             </fieldset>
           </Card>
@@ -396,10 +399,10 @@ function Editor({ source }: { source: AdminProduct | null }) {
 
           <Card
             title="Questions before buying"
-            aside={<span className="text-[13px] text-muted">Shown above the shop-wide ones</span>}
+            aside={<span className="text-[13px] text-muted-foreground">Shown above the shop-wide ones</span>}
           >
             {p.faqs.map((f, i) => (
-              <div key={i} className="flex flex-col gap-3 border-b border-black/10 pb-4">
+              <div key={i} className="flex flex-col gap-3 border-b border-border pb-4">
                 <TextField
                   label={`Question ${i + 1}`}
                   value={f.q}
@@ -411,15 +414,15 @@ function Editor({ source }: { source: AdminProduct | null }) {
                   value={f.a}
                   onChange={(e) => set("faqs", p.faqs.map((x, k) => (k === i ? { ...x, a: e.target.value } : x)))}
                 />
-                <button type="button" className={`${btn.quiet} self-start text-sale`} onClick={() => set("faqs", p.faqs.filter((_, k) => k !== i))}>
+                <Button type="button" variant="ghost" className="self-start text-destructive hover:text-destructive" onClick={() => set("faqs", p.faqs.filter((_, k) => k !== i))}>
                   Remove question
-                </button>
+                </Button>
               </div>
             ))}
-            <button type="button" className={`${btn.secondary} self-start`} onClick={() => set("faqs", [...p.faqs, { q: "", a: "" }])}>
-              <PlusIcon className="size-5" />
+            <Button type="button" variant="outline" className="self-start" onClick={() => set("faqs", [...p.faqs, { q: "", a: "" }])}>
+              <PlusIcon />
               Add a question
-            </button>
+            </Button>
           </Card>
 
           <Card title="Search and sharing">
@@ -449,23 +452,16 @@ function Editor({ source }: { source: AdminProduct | null }) {
 
         <div className="flex flex-col gap-4 md:gap-6 lg:sticky lg:top-6">
           <Card title="On the shop">
-            <div role="radiogroup" aria-label="Status" className="grid grid-cols-2 gap-2">
-              {(["draft", "live"] as const).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  role="radio"
-                  aria-checked={p.status === s}
-                  onClick={() => set("status", s)}
-                  className={`h-11 cursor-pointer rounded-[2px] border text-[15px] font-medium transition-colors ${
-                    p.status === s ? "border-black bg-black text-white" : "border-black/15 hover:border-black"
-                  }`}
-                >
-                  {s === "draft" ? "Draft" : "Live"}
-                </button>
-              ))}
-            </div>
-            <p className="text-[13px] text-muted">
+            <Choices
+              label="Status"
+              value={p.status}
+              onChange={(v) => set("status", v)}
+              options={[
+                { value: "draft", label: "Draft" },
+                { value: "live", label: "Live" },
+              ]}
+            />
+            <p className="text-[13px] text-muted-foreground">
               {p.status === "live"
                 ? "Shoppers can see and buy it."
                 : p.status === "draft"
@@ -488,19 +484,19 @@ function Editor({ source }: { source: AdminProduct | null }) {
                     In stock (all sizes)
                   </span>
                   <div className="flex items-center gap-2" role="group" aria-labelledby="qty">
-                    <button type="button" className={`${btn.secondary} w-11 px-0 text-xl`} aria-label="One fewer" onClick={() => set("stock", Math.max(0, p.stock - 1))}>
+                    <Button type="button" variant="outline" size="icon" className="text-lg" aria-label="One fewer" onClick={() => set("stock", Math.max(0, p.stock - 1))}>
                       −
-                    </button>
-                    <input
+                    </Button>
+                    <Input
                       aria-labelledby="qty"
                       inputMode="numeric"
-                      className={`${inputClass} w-20 text-center tabular-nums`}
+                      className="w-20 text-center tabular-nums"
                       value={p.stock}
                       onChange={(e) => set("stock", Number(e.target.value.replace(/\D/g, "")) || 0)}
                     />
-                    <button type="button" className={`${btn.secondary} w-11 px-0 text-xl`} aria-label="One more" onClick={() => set("stock", p.stock + 1)}>
+                    <Button type="button" variant="outline" size="icon" className="text-lg" aria-label="One more" onClick={() => set("stock", p.stock + 1)}>
                       +
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 <TextField
@@ -541,24 +537,25 @@ function Editor({ source }: { source: AdminProduct | null }) {
               <ConfirmButton
                 label="Archive product"
                 confirmLabel="Yes, archive it"
+                description="It disappears from the shop. Past orders still show it, and you can bring it back later."
                 onConfirm={async () => {
                   const result = await saveProduct({ ...p, status: "archived" });
                   if (!result.ok) setPhotoError(result.error);
                 }}
               />
-              <p className="text-[13px] text-muted">Hides it from the shop. Past orders still show it, and you can bring it back.</p>
+              <p className="text-[13px] text-muted-foreground">Hides it from the shop. Past orders still show it, and you can bring it back.</p>
             </div>
           )}
           {p.status === "archived" && (
-            <button type="button" className={btn.secondary} onClick={() => set("status", "draft")}>
+            <Button type="button" variant="outline" onClick={() => set("status", "draft")}>
               Bring back as a draft
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
       {problems.length > 0 && dirty && (
-        <ul className="mt-6 flex flex-col gap-1 rounded-[2px] border border-sale/30 bg-sale/5 px-4 py-3 text-[14px] text-sale" aria-live="polite">
+        <ul className="mt-6 flex flex-col gap-1 rounded-md border border-sale/30 bg-sale/5 px-4 py-3 text-[14px] text-destructive" aria-live="polite">
           {problems.map((m) => (
             <li key={m}>{m}</li>
           ))}

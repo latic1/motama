@@ -7,5 +7,10 @@ export const metadata: Metadata = {
 };
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  // data-admin switches on shadcn's base styles (globals.css).
+  return (
+    <div data-admin className="contents">
+      {children}
+    </div>
+  );
 }

@@ -24,8 +24,8 @@ import type {
   TimelineEntry,
 } from "./types";
 
-/** "Today" for the preview, fixed so the server and browser agree. */
-export const TODAY = "2026-12-04T10:00:00Z";
+/** The day the sample orders are dated from. The admin itself uses the real date (use-now.ts). */
+const TODAY = "2026-12-04T10:00:00Z";
 
 export const GHANA_REGIONS = [
   "Ahafo",

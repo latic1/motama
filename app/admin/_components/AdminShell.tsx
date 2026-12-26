@@ -2,7 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { Suspense, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+} from "@/components/ui/sidebar";
 import { useAdmin } from "../_lib/store";
 import { SignOutButton } from "./SignOutButton";
 import {
@@ -11,13 +26,14 @@ import {
   HomeIcon,
   MenuIcon,
   OrdersIcon,
+  SignOutIcon,
   StackIcon,
   TagIcon,
   TextIcon,
   UsersIcon,
 } from "./icons";
 
-type NavItem = { href: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> };
+type NavItem = { href: string; label: string; icon: LucideIcon };
 
 export const NAV: NavItem[] = [
   { href: "/admin", label: "Home", icon: HomeIcon },
@@ -44,30 +60,24 @@ function useToConfirm() {
 function SideNav({ path }: { path: string | null }) {
   const toConfirm = useToConfirm();
   return (
-    <ul className="flex flex-col gap-0.5">
+    <SidebarMenu>
       {NAV.map(({ href, label, icon: Icon }) => {
         const on = isActive(path, href);
         return (
-          <li key={href}>
-            <Link
-              href={href}
-              aria-current={on ? "page" : undefined}
-              className={`flex h-11 items-center gap-3 rounded-[2px] px-3 text-[15px] transition-colors ${
-                on ? "bg-black font-medium text-white" : "hover:bg-black/5"
-              }`}
-            >
-              <Icon className="size-5" />
-              {label}
-              {href === "/admin/orders" && toConfirm > 0 && (
-                <span className={`ml-auto rounded-[2px] px-1.5 text-[12px] font-semibold tabular-nums ${on ? "bg-white text-black" : "bg-ribbon"}`}>
-                  {toConfirm}
-                </span>
-              )}
-            </Link>
-          </li>
+          <SidebarMenuItem key={href}>
+            <SidebarMenuButton asChild isActive={on} className="h-9">
+              <Link href={href} aria-current={on ? "page" : undefined}>
+                <Icon />
+                <span>{label}</span>
+              </Link>
+            </SidebarMenuButton>
+            {href === "/admin/orders" && toConfirm > 0 && (
+              <SidebarMenuBadge className="top-2! bg-ribbon">{toConfirm}</SidebarMenuBadge>
+            )}
+          </SidebarMenuItem>
         );
       })}
-    </ul>
+    </SidebarMenu>
   );
 }
 
@@ -83,16 +93,14 @@ function TabBar({ path }: { path: string | null }) {
               href={href}
               aria-current={on ? "page" : undefined}
               className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] ${
-                on ? "font-semibold text-black" : "text-muted"
+                on ? "font-semibold text-black" : "text-muted-foreground"
               }`}
             >
               {on && <span className="absolute top-0 h-[3px] w-8 bg-black" />}
               <Icon className="size-6" />
               {label}
               {href === "/admin/orders" && toConfirm > 0 && (
-                <span className="absolute top-2 left-1/2 ml-2 min-w-5 rounded-full bg-ribbon px-1 text-center text-[11px] leading-5 font-semibold text-black tabular-nums">
-                  {toConfirm}
-                </span>
+                <Badge className="absolute top-2 left-1/2 ml-2 min-w-5 bg-ribbon px-1 text-black tabular-nums">{toConfirm}</Badge>
               )}
             </Link>
           </li>
@@ -119,43 +127,59 @@ function Wordmark() {
   return (
     <Link href="/admin" className="flex items-baseline gap-2" aria-label="Mottama admin home">
       <span className="font-logo text-[24px] leading-none font-medium tracking-[0.06em]">MOTTAMA</span>
-      <span className="text-[12px] font-medium tracking-[0.08em] text-muted uppercase">Admin</span>
+      <span className="text-[12px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Admin</span>
     </Link>
   );
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-surface lg:flex-row">
+    <SidebarProvider className="flex-col bg-muted/50 lg:flex-row">
       {/* Desktop and tablet-landscape: menu on the left */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-8 border-r border-black/10 bg-white px-3 py-6 lg:flex">
-        <div className="px-3">
+      <Sidebar collapsible="none" className="sticky top-0 hidden h-dvh shrink-0 border-r lg:flex">
+        <SidebarHeader className="px-4 py-6">
           <Wordmark />
-        </div>
-        <nav aria-label="Admin" className="flex-1">
-          <Nav>{(path) => <SideNav path={path} />}</Nav>
-        </nav>
-        <Link href="/" className="flex h-11 items-center gap-3 px-3 text-[15px] text-muted hover:text-black">
-          <ExternalIcon className="size-5" />
-          View the shop
-        </Link>
-        <SignOutButton className="-mt-6 flex h-11 cursor-pointer items-center gap-3 px-3 text-left text-[15px] text-muted hover:text-black disabled:opacity-50">
-          <span className="size-5" aria-hidden="true" />
-          Sign out
-        </SignOutButton>
-      </aside>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <nav aria-label="Admin">
+                <Nav>{(path) => <SideNav path={path} />}</Nav>
+              </nav>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+        <SidebarFooter className="pb-4">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild className="h-9">
+                <Link href="/">
+                  <ExternalIcon />
+                  <span>View the shop</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SignOutButton variant="ghost" className="w-full justify-start gap-2 px-2! font-normal">
+                <SignOutIcon />
+                Sign out
+              </SignOutButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      </Sidebar>
 
       {/* Phone: slim top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-black/10 bg-white px-4 lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background px-4 lg:hidden">
         <Wordmark />
-        <Link href="/" className="flex h-11 items-center gap-1.5 text-sm text-muted">
+        <Link href="/" className="flex h-11 items-center gap-1.5 text-sm text-muted-foreground">
           View shop
           <ExternalIcon className="size-4" />
         </Link>
       </header>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="border-b border-black/10 bg-ribbon px-4 py-2 text-[13px] leading-snug md:px-8">
+        <p className="border-b bg-ribbon px-4 py-2 text-[13px] leading-snug md:px-8">
           <strong className="font-semibold">Partly connected.</strong> Products, orders, customers, delivery, content
           and currencies are live. Payment and message settings are still samples kept in this browser, and no
           messages or payments are sent.
@@ -168,10 +192,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {/* Phone: tab bar at the bottom, in reach of the thumb */}
       <nav
         aria-label="Admin"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <Nav>{(path) => <TabBar path={path} />}</Nav>
       </nav>
-    </div>
+    </SidebarProvider>
   );
 }

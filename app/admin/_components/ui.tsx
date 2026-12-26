@@ -2,32 +2,39 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
-  useEffect,
-  useId,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
-import { BackIcon, DownIcon, PhotoIcon, SearchIcon } from "./icons";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge as BadgeBase } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card as CardBase, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox as CheckboxBase } from "@/components/ui/checkbox";
+import { Empty as EmptyBase, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Field as FieldBase, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "cn";
+import { BackIcon, PhotoIcon, SearchIcon } from "./icons";
 
-// Shared building blocks for every admin screen. Tap targets are at least 44px
-// tall, because most of this will be used on a phone.
-
-export const btn = {
-  primary:
-    "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[2px] bg-black px-4 text-[15px] font-medium text-white transition-colors hover:bg-black/80 disabled:cursor-not-allowed disabled:bg-black/30",
-  secondary:
-    "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[2px] border border-black/15 bg-white px-4 text-[15px] font-medium transition-colors hover:border-black disabled:cursor-not-allowed disabled:text-black/40",
-  quiet:
-    "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[2px] px-3 text-[15px] font-medium transition-colors hover:bg-surface",
-  danger:
-    "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[2px] border border-sale/30 bg-white px-4 text-[15px] font-medium text-sale transition-colors hover:border-sale",
-  icon: "inline-flex size-11 cursor-pointer items-center justify-center rounded-[2px] transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-30",
-};
-
-export const inputClass =
-  "h-11 w-full rounded-[2px] border border-black/15 bg-white px-3 text-[16px] outline-none transition-colors placeholder:text-black/35 focus:border-black";
+// The admin's own building blocks, made from the shadcn/ui components in
+// /components/ui. Use these for labelled fields, cards and filters; for plain
+// buttons and inputs, use shadcn's directly. Buttons and inputs are 44px tall
+// on touch screens, because most of this will be used on a phone.
 
 export function PageHeader({
   title,
@@ -45,7 +52,7 @@ export function PageHeader({
       {back && (
         <Link
           href={back.href}
-          className="-ml-1 inline-flex w-fit items-center gap-1 text-sm text-muted hover:text-black"
+          className="-ml-1 inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-black"
         >
           <BackIcon className="size-4" />
           {back.label}
@@ -53,7 +60,7 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          {eyebrow && <div className="text-sm text-muted">{eyebrow}</div>}
+          {eyebrow && <div className="text-sm text-muted-foreground">{eyebrow}</div>}
           <h1 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.01em] md:text-[32px]">
             {title}
           </h1>
@@ -68,7 +75,7 @@ export function Card({
   title,
   aside,
   children,
-  className = "",
+  className,
 }: {
   title?: ReactNode;
   aside?: ReactNode;
@@ -76,23 +83,30 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={`flex flex-col gap-4 rounded-[2px] border border-black/10 bg-white p-4 md:p-5 ${className}`}>
+    <CardBase className={cn("gap-4 py-4 md:py-5", className)}>
       {(title || aside) && (
-        <div className="flex items-center justify-between gap-3">
-          {title && <h2 className="text-[17px] font-semibold">{title}</h2>}
+        <CardHeader className="flex items-center justify-between gap-3 px-4 md:px-5">
+          {title && (
+            <CardTitle>
+              <h2 className="text-base leading-snug">{title}</h2>
+            </CardTitle>
+          )}
           {aside}
-        </div>
+        </CardHeader>
       )}
-      {children}
-    </section>
+      <CardContent className="flex flex-col gap-4 px-4 md:px-5">{children}</CardContent>
+    </CardBase>
   );
 }
+
+/** A list of rows in a card with no padding of its own: orders, products, menus. */
+export const listClass = "divide-y rounded-xl border bg-card shadow-sm";
 
 export function Field({
   label,
   hint,
   children,
-  className = "",
+  className,
 }: {
   label: string;
   hint?: ReactNode;
@@ -101,13 +115,11 @@ export function Field({
 }) {
   const id = useId();
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
+    <FieldBase className={cn("gap-2", className)}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {children(id)}
-      {hint && <p className="text-[13px] leading-snug text-muted">{hint}</p>}
-    </div>
+      {hint && <FieldDescription className="text-[13px] leading-snug">{hint}</FieldDescription>}
+    </FieldBase>
   );
 }
 
@@ -119,7 +131,7 @@ export function TextField({
 }: { label: string; hint?: ReactNode } & ComponentProps<"input">) {
   return (
     <Field label={label} hint={hint} className={className}>
-      {(id) => <input id={id} className={inputClass} {...props} />}
+      {(id) => <Input id={id} {...props} />}
     </Field>
   );
 }
@@ -151,12 +163,12 @@ export function MoneyField({
   return (
     <Field label={label} hint={hint} className={className}>
       {(id) => (
-        <div className="flex h-11 items-center rounded-[2px] border border-black/15 bg-white focus-within:border-black">
-          <span className="pl-3 text-[15px] text-muted">{prefix}</span>
-          <input
+        <InputGroup>
+          <InputGroupAddon>{prefix}</InputGroupAddon>
+          <InputGroupInput
             id={id}
             inputMode="decimal"
-            className="h-full w-full bg-transparent px-2 text-[16px] tabular-nums outline-none"
+            className="tabular-nums"
             value={text}
             onChange={(e) => {
               const v = e.target.value.replace(/[^\d.]/g, "");
@@ -166,7 +178,7 @@ export function MoneyField({
               if (Number.isFinite(n)) onChange(n);
             }}
           />
-        </div>
+        </InputGroup>
       )}
     </Field>
   );
@@ -181,18 +193,13 @@ export function TextArea({
 }: { label: string; hint?: ReactNode } & ComponentProps<"textarea">) {
   return (
     <Field label={label} hint={hint} className={className}>
-      {(id) => (
-        <textarea
-          id={id}
-          rows={rows}
-          className="w-full rounded-[2px] border border-black/15 bg-white px-3 py-2.5 text-[16px] leading-relaxed outline-none transition-colors placeholder:text-black/35 focus:border-black"
-          {...props}
-        />
-      )}
+      {/* Starts `rows` lines tall and grows with the text */}
+      {(id) => <Textarea id={id} rows={rows} style={{ minHeight: `calc(${rows}lh + 18px)` }} {...props} />}
     </Field>
   );
 }
 
+/** The device's own list, which is easiest to use on a phone. */
 export function Select({
   label,
   hint,
@@ -203,20 +210,17 @@ export function Select({
   label: string;
   hint?: ReactNode;
   options: { value: string; label: string }[];
-} & ComponentProps<"select">) {
+} & Omit<ComponentProps<"select">, "size">) {
   return (
     <Field label={label} hint={hint} className={className}>
       {(id) => (
-        <div className="relative">
-          <select id={id} className={`${inputClass} cursor-pointer appearance-none pr-9`} {...props}>
-            {options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <DownIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
-        </div>
+        <NativeSelect id={id} className="bg-background" {...props}>
+          {options.map((o) => (
+            <NativeSelectOption key={o.value} value={o.value}>
+              {o.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
       )}
     </Field>
   );
@@ -238,29 +242,13 @@ export function Toggle({
 }) {
   const id = useId();
   return (
-    <div className="flex items-start justify-between gap-4">
-      <label htmlFor={id} className={`flex flex-col gap-0.5 ${disabled ? "text-black/40" : "cursor-pointer"}`}>
-        <span className="text-[15px] font-medium">{label}</span>
-        {hint && <span className="text-[13px] leading-snug text-muted">{hint}</span>}
-      </label>
-      <button
-        id={id}
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-          checked ? "bg-black" : "bg-black/15"
-        }`}
-      >
-        <span
-          className={`absolute top-1 left-1 size-5 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none ${
-            checked ? "translate-x-5" : ""
-          }`}
-        />
-      </button>
-    </div>
+    <FieldBase orientation="horizontal" data-disabled={disabled} className="items-start justify-between gap-4">
+      <FieldLabel htmlFor={id} className="flex-col items-start gap-0.5">
+        {label}
+        {hint && <span className="text-[13px] leading-snug font-normal text-muted-foreground">{hint}</span>}
+      </FieldLabel>
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </FieldBase>
   );
 }
 
@@ -276,35 +264,30 @@ export function Checkbox({
   hint?: ReactNode;
 }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 size-5 shrink-0 cursor-pointer accent-black"
-      />
+    <Label className="min-h-11 cursor-pointer items-start gap-3 py-2 font-normal pointer-fine:min-h-9">
+      <CheckboxBase checked={checked} onCheckedChange={(v) => onChange(v === true)} />
       <span className="flex flex-col gap-0.5">
-        <span className="text-[15px] leading-snug">{label}</span>
-        {hint && <span className="text-[13px] text-muted">{hint}</span>}
+        <span className="leading-snug">{label}</span>
+        {hint && <span className="text-[13px] text-muted-foreground">{hint}</span>}
       </span>
-    </label>
+    </Label>
   );
 }
 
 type Tone = "neutral" | "good" | "bad" | "action" | "quiet";
 const tones: Record<Tone, string> = {
-  neutral: "bg-surface text-black",
+  neutral: "",
   good: "bg-stock/10 text-stock",
-  bad: "bg-sale/10 text-sale",
+  bad: "bg-destructive/10 text-destructive",
   action: "bg-ribbon text-black",
-  quiet: "border border-black/15 text-muted",
+  quiet: "text-muted-foreground",
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex h-6 shrink-0 items-center rounded-[2px] px-2 text-[12px] font-medium whitespace-nowrap ${tones[tone]}`}>
+    <BadgeBase variant={tone === "quiet" ? "outline" : "secondary"} className={tones[tone]}>
       {children}
-    </span>
+    </BadgeBase>
   );
 }
 
@@ -318,19 +301,24 @@ export function SearchBox({
   placeholder: string;
 }) {
   return (
-    <div className="flex h-11 w-full items-center gap-2 rounded-[2px] border border-black/15 bg-white px-3 focus-within:border-black md:max-w-sm">
-      <SearchIcon className="size-[18px] shrink-0 text-muted" />
-      <input
+    <InputGroup className="bg-background md:max-w-sm">
+      <InputGroupAddon>
+        <SearchIcon />
+      </InputGroupAddon>
+      <InputGroupInput
         type="search"
         aria-label={placeholder}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-full w-full bg-transparent text-[16px] outline-none placeholder:text-black/40"
       />
-    </div>
+    </InputGroup>
   );
 }
+
+/** Black when chosen, for ToggleGroupItem. */
+export const chosenClass =
+  "bg-background data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground";
 
 /** Horizontal filter buttons; scrolls sideways on a phone. */
 export function Chips<T extends string>({
@@ -345,27 +333,54 @@ export function Chips<T extends string>({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(o.value)}
-            className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors ${
-              on ? "border-black bg-black text-white" : "border-black/15 bg-white hover:border-black"
-            }`}
-          >
-            {o.label}
-            {o.count !== undefined && (
-              <span className={`tabular-nums ${on ? "text-white/70" : "text-muted"}`}>{o.count}</span>
-            )}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      spacing={2}
+      aria-label={label}
+      value={value}
+      // Tapping the chosen one again would clear it; keep it chosen instead.
+      onValueChange={(v) => v && onChange(v as T)}
+      className="-mx-4 w-auto overflow-x-auto px-4 py-1 md:mx-0 md:flex-wrap md:px-0"
+    >
+      {options.map((o) => (
+        <ToggleGroupItem key={o.value} value={o.value} className={cn("rounded-full px-3.5", chosenClass)}>
+          {o.label}
+          {o.count !== undefined && <span className="tabular-nums opacity-70">{o.count}</span>}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+/** Two choices side by side, one always chosen: Draft / Live, Paid / Not paid. */
+export function Choices<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: string;
+  onChange: (v: T) => void;
+  options: { value: T; label: string }[];
+  label: string;
+}) {
+  return (
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      spacing={2}
+      aria-label={label}
+      value={value}
+      onValueChange={(v) => v && onChange(v as T)}
+      className="grid w-full grid-cols-2"
+    >
+      {options.map((o) => (
+        <ToggleGroupItem key={o.value} value={o.value} className={cn("w-full", chosenClass)}>
+          {o.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }
 
@@ -377,12 +392,12 @@ export function Thumb({ src, alt = "", size = 48 }: { src?: string; alt?: string
       : { className: "shrink-0", style: { width: size, height: size * 1.25 }, sizes: `${size * 2}px` };
   if (!src)
     return (
-      <div style={box.style} className={`flex items-center justify-center rounded-[2px] bg-surface text-black/30 ${box.className}`}>
+      <div style={box.style} className={`flex items-center justify-center rounded-md bg-muted text-muted-foreground/60 ${box.className}`}>
         <PhotoIcon className="size-5" />
       </div>
     );
   return (
-    <div style={box.style} className={`relative overflow-hidden rounded-[2px] bg-surface ${box.className}`}>
+    <div style={box.style} className={`relative overflow-hidden rounded-md bg-muted ${box.className}`}>
       <Image src={src} alt={alt} fill sizes={box.sizes} unoptimized={src.startsWith("blob:")} className="object-cover" />
     </div>
   );
@@ -390,10 +405,21 @@ export function Thumb({ src, alt = "", size = 48 }: { src?: string; alt?: string
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-[2px] border border-dashed border-black/15 px-6 py-12 text-center">
-      <p className="text-[17px] font-semibold">{title}</p>
-      {children && <div className="max-w-sm text-[15px] text-muted">{children}</div>}
-    </div>
+    <EmptyBase className="border">
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        {children && <EmptyDescription>{children}</EmptyDescription>}
+      </EmptyHeader>
+    </EmptyBase>
+  );
+}
+
+/** Something the owner should know about this page. */
+export function Notice({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <Alert role="note" className={cn("mb-4", className)}>
+      <AlertDescription className="block text-foreground">{children}</AlertDescription>
+    </Alert>
   );
 }
 
@@ -424,13 +450,13 @@ export function SaveBar({
     return () => clearTimeout(t);
   }, [saved]);
   return (
-    <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-6 border-t border-black/10 bg-white/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8 lg:bottom-0">
+    <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-6 border-t border-border bg-white/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8 lg:bottom-0">
       <div className="flex items-center justify-end gap-2">
-        <p aria-live="polite" className="mr-auto text-sm text-muted">
+        <p aria-live="polite" className="mr-auto text-sm text-muted-foreground">
           {busy ? (
             "Saving…"
           ) : error ? (
-            <span className="text-sale">{error}</span>
+            <span className="text-destructive">{error}</span>
           ) : saved ? (
             "Saved"
           ) : dirty ? (
@@ -441,13 +467,12 @@ export function SaveBar({
         </p>
         {extra}
         {onDiscard && dirty && (
-          <button type="button" className={btn.quiet} onClick={onDiscard}>
+          <Button type="button" variant="ghost" onClick={onDiscard}>
             Discard
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="button"
-          className={btn.primary}
           disabled={!dirty || busy}
           onClick={async () => {
             setBusy(true);
@@ -464,7 +489,7 @@ export function SaveBar({
           }}
         >
           {saveLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -483,41 +508,43 @@ export function useDraft<T>(source: T) {
   return { draft, setDraft, dirty, discard: () => setDraft(source) };
 }
 
-/** Two-step button for actions that can't be undone. */
+/** A button that asks first, for actions that can't easily be undone. */
 export function ConfirmButton({
   label,
   confirmLabel,
+  description,
   onConfirm,
-  className = btn.danger,
+  variant = "outline",
+  className,
 }: {
   label: string;
   confirmLabel: string;
+  /** What will happen, in the pop-up. */
+  description: ReactNode;
   onConfirm: () => void;
+  variant?: "outline" | "ghost";
   className?: string;
 }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking)
-    return (
-      <button type="button" className={className} onClick={() => setAsking(true)}>
-        {label}
-      </button>
-    );
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        className="inline-flex h-11 cursor-pointer items-center rounded-[2px] bg-sale px-4 text-[15px] font-medium text-white"
-        onClick={() => {
-          setAsking(false);
-          onConfirm();
-        }}
-      >
-        {confirmLabel}
-      </button>
-      <button type="button" className={btn.quiet} onClick={() => setAsking(false)}>
-        Keep it
-      </button>
-    </span>
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant={variant} className={cn("text-destructive hover:text-destructive", className)}>
+          {label}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{label}?</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onConfirm}>
+            {confirmLabel}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -525,10 +552,10 @@ export function ConfirmButton({
 export function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-[13px] text-muted">{label}</dt>
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
       <dd className="text-[15px]">
         {/* ?? keeps a real 0 visible; empty text counts as not given */}
-        {(children === "" ? null : children) ?? <span className="text-black/35">Not given</span>}
+        {(children === "" ? null : children) ?? <span className="text-muted-foreground/70">Not given</span>}
       </dd>
     </div>
   );

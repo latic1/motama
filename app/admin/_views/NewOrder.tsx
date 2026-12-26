@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { CloseIcon, PlusIcon } from "../_components/icons";
-import { btn, Card, MoneyField, PageHeader, SaveBar, Select, TextField } from "../_components/ui";
+import { Card, Choices, MoneyField, PageHeader, SaveBar, Select, TextField } from "../_components/ui";
 import { cedis } from "../_lib/format";
 import { GHANA_REGIONS } from "../_lib/seed";
 import { recordOrder, type RecordOrderInput } from "../_lib/sales-actions";
@@ -67,7 +68,7 @@ export function NewOrder() {
   return (
     <>
       <PageHeader back={{ href: "/admin/orders", label: "Orders" }} title="Record an order" />
-      <p className="-mt-2 mb-5 max-w-xl text-[15px] text-muted">
+      <p className="-mt-2 mb-5 max-w-xl text-[15px] text-muted-foreground">
         For sales made on WhatsApp, Instagram, at a market or over the phone, so every sale and its stock is in one place.
       </p>
       <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[1fr_340px]">
@@ -77,7 +78,7 @@ export function NewOrder() {
               const p = products.find((x) => x.id === l.productId);
               const set = (patch: Partial<Line>) => setLines(lines.map((x, k) => (k === i ? { ...x, ...patch } : x)));
               return (
-                <div key={i} className="flex flex-col gap-2 border-b border-black/10 pb-4 last:border-0 last:pb-0 sm:flex-row sm:items-end">
+                <div key={i} className="flex flex-col gap-2 border-b border-border pb-4 last:border-0 last:pb-0 sm:flex-row sm:items-end">
                   <Select
                     label="Product"
                     className="flex-1"
@@ -100,23 +101,25 @@ export function NewOrder() {
                       value={l.qty}
                       onChange={(e) => set({ qty: Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1) })}
                     />
-                    <button
+                    <Button
                       type="button"
-                      className={`${btn.icon} text-sale`}
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive"
                       disabled={lines.length === 1}
                       onClick={() => setLines(lines.filter((_, k) => k !== i))}
                       aria-label="Remove this item"
                     >
-                      <CloseIcon className="size-5" />
-                    </button>
+                      <CloseIcon />
+                    </Button>
                   </div>
                 </div>
               );
             })}
-            <button type="button" className={`${btn.secondary} self-start`} onClick={() => setLines([...lines, { productId: "", size: "", qty: 1 }])}>
-              <PlusIcon className="size-5" />
+            <Button type="button" variant="outline" className="self-start" onClick={() => setLines([...lines, { productId: "", size: "", qty: 1 }])}>
+              <PlusIcon />
               Add another item
-            </button>
+            </Button>
           </Card>
 
           <Card title="Customer">
@@ -184,25 +187,15 @@ export function NewOrder() {
             />
           </Card>
           <Card title="Payment">
-            <div role="radiogroup" aria-label="Payment" className="grid grid-cols-2 gap-2">
-              {(
-                [
-                  ["awaiting", "Not paid yet"],
-                  ["paid", "Paid"],
-                ] as const
-              ).map(([v, label]) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="radio"
-                  aria-checked={paid === v}
-                  onClick={() => setPaid(v)}
-                  className={`h-11 cursor-pointer rounded-[2px] border text-[15px] font-medium ${paid === v ? "border-black bg-black text-white" : "border-black/15 hover:border-black"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Choices
+              label="Payment"
+              value={paid}
+              onChange={setPaid}
+              options={[
+                { value: "awaiting", label: "Not paid yet" },
+                { value: "paid", label: "Paid" },
+              ]}
+            />
             <Select
               label="Method"
               value={method}
@@ -215,13 +208,13 @@ export function NewOrder() {
             {paid === "paid" && method !== "cash" && (
               <TextField label="MoMo transaction ID" value={reference} onChange={(e) => setReference(e.target.value)} />
             )}
-            <dl className="flex flex-col gap-1 border-t border-black/10 pt-3 text-[15px]">
+            <dl className="flex flex-col gap-1 border-t border-border pt-3 text-[15px]">
               <div className="flex justify-between">
-                <dt className="text-muted">Items</dt>
+                <dt className="text-muted-foreground">Items</dt>
                 <dd className="tabular-nums">{cedis(subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted">Delivery</dt>
+                <dt className="text-muted-foreground">Delivery</dt>
                 <dd className="tabular-nums">{delivery ? cedis(delivery) : "Free"}</dd>
               </div>
               <div className="flex justify-between text-[17px] font-semibold">

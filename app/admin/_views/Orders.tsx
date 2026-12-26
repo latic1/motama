@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { PlusIcon } from "../_components/icons";
-import { btn, Chips, Empty, PageHeader, SearchBox, Select } from "../_components/ui";
+import { Chips, Empty, listClass, PageHeader, SearchBox, Select } from "../_components/ui";
 import { phoneDigits } from "../_lib/format";
 import { useAdmin } from "../_lib/store";
 import type { Order } from "../_lib/types";
@@ -55,7 +56,7 @@ export function OrderList() {
       <PageHeader
         title="Orders"
         actions={
-          <Link href="/admin/orders/new" className={btn.primary}>
+          <Link href="/admin/orders/new" className={buttonVariants()}>
             <PlusIcon className="size-5" />
             Record an order
           </Link>
@@ -82,6 +83,7 @@ export function OrderList() {
           <SearchBox value={query} onChange={setQuery} placeholder="Order number, name or phone" />
           <Select
             label="Delivery zone"
+            className="md:w-52"
             value={zone}
             onChange={(e) => setZone(e.target.value)}
             options={[{ value: "all", label: "All zones" }, ...settings.zones.map((z) => ({ value: z.id, label: z.name }))]}
@@ -94,7 +96,7 @@ export function OrderList() {
               : "Orders from the website appear here. Record WhatsApp or market sales with “Record an order”."}
           </Empty>
         ) : (
-          <ul className="divide-y divide-black/10 rounded-[2px] border border-black/10 bg-white px-3 md:px-4">
+          <ul className={`${listClass} px-3 md:px-4`}>
             {list.map((o) => (
               <OrderLine key={o.id} o={o} name={nameOf(o)} />
             ))}

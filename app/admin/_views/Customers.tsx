@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ChatIcon, ChevronIcon, MailIcon, PhoneIcon } from "../_components/icons";
 import {
   Badge,
-  btn,
   Card,
   Chips,
   ConfirmButton,
   Detail,
   Empty,
+  listClass,
   PageHeader,
   SaveBar,
   SearchBox,
@@ -78,13 +79,13 @@ export function CustomerList() {
             {customers.length ? "Try a different search." : "Customers appear here when they create an account."}
           </Empty>
         ) : (
-          <ul className="divide-y divide-black/10 rounded-[2px] border border-black/10 bg-white">
+          <ul className={listClass}>
             {list.map((c) => {
               const s = stats(c);
               return (
                 <li key={c.id}>
                   <Link href={`/admin/customers/${c.id}`} className="group flex items-center gap-3 px-3 py-3 md:px-4">
-                    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-[14px] font-semibold">
+                    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-[14px] font-semibold">
                       {c.name
                         .split(" ")
                         .map((w) => w[0])
@@ -93,18 +94,18 @@ export function CustomerList() {
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="truncate text-[15px] font-medium group-hover:underline">{c.name}</span>
-                      <span className="truncate text-[13px] text-muted">
+                      <span className="truncate text-[13px] text-muted-foreground">
                         {c.whatsapp}
                         {c.country !== "Ghana" && ` · ${c.country}`}
                       </span>
                     </div>
                     <div className="flex flex-col items-end gap-0.5 text-right">
                       <span className="text-[15px] font-medium tabular-nums">{cedis(s.spent)}</span>
-                      <span className="text-[13px] text-muted">
+                      <span className="text-[13px] text-muted-foreground">
                         {s.count} {s.count === 1 ? "order" : "orders"}
                       </span>
                     </div>
-                    <ChevronIcon className="size-4 text-black/30" />
+                    <ChevronIcon className="size-4 text-muted-foreground/60" />
                   </Link>
                 </li>
               );
@@ -150,8 +151,8 @@ function CustomerDetail({ source }: { source: Customer }) {
               ["Spent", cedis(spent)],
               ["Shops in", c.currency],
             ].map(([label, v]) => (
-              <div key={label} className="flex flex-col gap-1 rounded-[2px] border border-black/10 bg-white p-3">
-                <dt className="text-[13px] text-muted">{label}</dt>
+              <div key={label} className="flex flex-col gap-1 rounded-lg border bg-card p-3">
+                <dt className="text-[13px] text-muted-foreground">{label}</dt>
                 <dd className="text-[18px] font-semibold tabular-nums md:text-[22px]" title={label === "Shops in" ? CURRENCY_NAME[c.currency] : undefined}>
                   {v}
                 </dd>
@@ -160,9 +161,9 @@ function CustomerDetail({ source }: { source: Customer }) {
           </dl>
           <Card title="Orders">
             {mine.length === 0 ? (
-              <p className="text-[15px] text-muted">No orders yet.</p>
+              <p className="text-[15px] text-muted-foreground">No orders yet.</p>
             ) : (
-              <ul className="-my-2 divide-y divide-black/10">
+              <ul className="-my-2 divide-y">
                 {mine.map((o) => (
                   <OrderLine key={o.id} o={o} name="" />
                 ))}
@@ -181,22 +182,24 @@ function CustomerDetail({ source }: { source: Customer }) {
               <span className="text-sm font-medium">Tags</span>
               <div className="flex flex-wrap gap-2">
                 {c.tags.map((t) => (
-                  <button
+                  <Button
                     key={t}
                     type="button"
+                    variant="secondary"
                     onClick={() => setDraft({ ...c, tags: c.tags.filter((x) => x !== t) })}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-surface px-3 text-sm hover:bg-black/10"
+                    className="gap-1.5 rounded-full px-3"
                     aria-label={`Remove tag ${t}`}
                   >
                     {t} <span aria-hidden>×</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
               <div className="flex gap-2">
                 <TextField label="New tag" className="flex-1" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="e.g. Wholesale" />
-                <button
+                <Button
                   type="button"
-                  className={`${btn.secondary} self-end`}
+                  variant="outline"
+                  className="self-end"
                   disabled={!tag.trim()}
                   onClick={() => {
                     setDraft({ ...c, tags: [...new Set([...c.tags, tag.trim()])] });
@@ -204,7 +207,7 @@ function CustomerDetail({ source }: { source: Customer }) {
                   }}
                 >
                   Add
-                </button>
+                </Button>
               </div>
             </div>
           </Card>
@@ -218,14 +221,14 @@ function CustomerDetail({ source }: { source: Customer }) {
               <Detail label="Country">{c.country}</Detail>
             </dl>
             <div className="grid grid-cols-3 gap-2">
-              <a href={`https://wa.me/${phoneDigits(c.whatsapp)}`} target="_blank" rel="noreferrer" className={`${btn.secondary} px-2`} aria-label="WhatsApp">
+              <a href={`https://wa.me/${phoneDigits(c.whatsapp)}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", className: "px-2" })} aria-label="WhatsApp">
                 <ChatIcon className="size-5" />
               </a>
-              <a href={`tel:+${phoneDigits(c.whatsapp)}`} className={`${btn.secondary} px-2`} aria-label="Call">
+              <a href={`tel:+${phoneDigits(c.whatsapp)}`} className={buttonVariants({ variant: "outline", className: "px-2" })} aria-label="Call">
                 <PhoneIcon className="size-5" />
               </a>
               {c.email && (
-                <a href={`mailto:${c.email}`} className={`${btn.secondary} px-2`} aria-label="Email">
+                <a href={`mailto:${c.email}`} className={buttonVariants({ variant: "outline", className: "px-2" })} aria-label="Email">
                   <MailIcon className="size-5" />
                 </a>
               )}
@@ -235,20 +238,21 @@ function CustomerDetail({ source }: { source: Customer }) {
             <div className="flex items-center gap-2">
               {c.promoOptIn.on ? <Badge tone="good">Agreed to WhatsApp promos</Badge> : <Badge tone="quiet">No promos</Badge>}
             </div>
-            <p className="text-[13px] text-muted">
+            <p className="text-[13px] text-muted-foreground">
               {c.promoOptIn.on && c.promoOptIn.at
                 ? `They ticked “Send me offers” on ${longDate(c.promoOptIn.at)}. Only they can change this, from their account or by replying STOP.`
                 : "They haven't agreed to receive offers, so they only get messages about their orders."}
             </p>
           </Card>
           <Card title="Delete customer">
-            <p className="text-[13px] text-muted">
+            <p className="text-[13px] text-muted-foreground">
               Do this when a customer asks you to remove their data. Their account and saved addresses are deleted; their past
               orders stay, without their name, phone and street address.
             </p>
             <ConfirmButton
               label="Delete customer"
               confirmLabel="Yes, delete their data"
+              description="Their account and saved addresses are deleted for good. Their past orders stay, without their name, phone and street address."
               onConfirm={async () => {
                 setDeleteError(null);
                 const result = await deleteCustomer(c.id);
@@ -257,7 +261,7 @@ function CustomerDetail({ source }: { source: Customer }) {
               }}
             />
             {deleteError && (
-              <p role="alert" className="text-[14px] text-sale">
+              <p role="alert" className="text-[14px] text-destructive">
                 {deleteError}
               </p>
             )}
