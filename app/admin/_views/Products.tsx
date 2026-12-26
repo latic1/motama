@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { ChevronIcon, PlusIcon } from "../_components/icons";
-import { Badge, btn, Chips, Empty, PageHeader, SearchBox, Select, Thumb } from "../_components/ui";
+import { Badge, Chips, Empty, listClass, PageHeader, SearchBox, Select, Thumb } from "../_components/ui";
 import { cedis } from "../_lib/format";
 import { useAdmin } from "../_lib/store";
 import type { AdminProduct } from "../_lib/types";
@@ -46,7 +47,7 @@ export function ProductList() {
       <PageHeader
         title="Products"
         actions={
-          <Link href="/admin/products/new" className={btn.primary}>
+          <Link href="/admin/products/new" className={buttonVariants()}>
             <PlusIcon className="size-5" />
             Add product
           </Link>
@@ -69,12 +70,14 @@ export function ProductList() {
           <div className="grid grid-cols-2 gap-2 md:flex">
             <Select
               label="Collection"
+              className="md:w-48"
               value={collection}
               onChange={(e) => setCollection(e.target.value)}
               options={[{ value: "all", label: "All collections" }, ...collections.map((c) => ({ value: c.id, label: c.name }))]}
             />
             <Select
               label="Stock and price"
+              className="md:w-48"
               value={stock}
               onChange={(e) => setStock(e.target.value as Stock)}
               options={[
@@ -93,7 +96,7 @@ export function ProductList() {
             {products.length ? "Try a different search or filter." : "Add your first product to start selling."}
           </Empty>
         ) : (
-          <ul className="divide-y divide-black/10 rounded-[2px] border border-black/10 bg-white">
+          <ul className={listClass}>
             {list.map((p) => {
               const s = stockText(p);
               return (
@@ -102,7 +105,7 @@ export function ProductList() {
                     <Thumb src={p.photos[0]?.src} alt="" size={44} />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="truncate text-[15px] font-medium group-hover:underline">{p.name}</span>
-                      <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+                      <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
                         {p.status === "draft" && <Badge tone="quiet">Draft</Badge>}
                         {p.status === "archived" && <Badge tone="quiet">Archived</Badge>}
                         <Badge tone={s.tone}>{s.text}</Badge>
@@ -112,14 +115,14 @@ export function ProductList() {
                     <div className="flex flex-col items-end text-[15px] tabular-nums">
                       {p.salePrice !== null ? (
                         <>
-                          <span className="font-medium text-sale">{cedis(p.salePrice)}</span>
-                          <s className="text-[13px] text-muted">{cedis(p.price)}</s>
+                          <span className="font-medium text-destructive">{cedis(p.salePrice)}</span>
+                          <s className="text-[13px] text-muted-foreground">{cedis(p.price)}</s>
                         </>
                       ) : (
                         <span className="font-medium">{cedis(p.price)}</span>
                       )}
                     </div>
-                    <ChevronIcon className="size-4 text-black/30" />
+                    <ChevronIcon className="size-4 text-muted-foreground/60" />
                   </Link>
                 </li>
               );

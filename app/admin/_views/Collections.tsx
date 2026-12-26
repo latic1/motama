@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { ChevronIcon, CloseIcon, DownIcon, PlusIcon, UpIcon } from "../_components/icons";
 import {
   Badge,
-  btn,
   Card,
   ConfirmButton,
   Empty,
+  listClass,
   PageHeader,
   SaveBar,
   Select,
@@ -31,20 +32,19 @@ export function CollectionList() {
       <PageHeader
         title="Collections"
         actions={
-          <button
+          <Button
             type="button"
-            className={btn.primary}
             onClick={async () => {
               const result = await createCollection();
               if (result.ok) router.push(`/admin/collections/${result.id}`);
             }}
           >
-            <PlusIcon className="size-5" />
+            <PlusIcon />
             New collection
-          </button>
+          </Button>
         }
       />
-      <ul className="divide-y divide-black/10 rounded-[2px] border border-black/10 bg-white">
+      <ul className={listClass}>
         {collections.map((c) => {
           const items = c.productIds.map((id) => products.find((p) => p.id === id)).filter(Boolean);
           return (
@@ -52,20 +52,20 @@ export function CollectionList() {
               <Link href={`/admin/collections/${c.id}`} className="group flex items-center gap-3 px-3 py-3 md:px-4">
                 <div className="flex -space-x-3">
                   {items.slice(0, 3).map((p) => (
-                    <div key={p!.id} className="rounded-[2px] ring-2 ring-white">
+                    <div key={p!.id} className="rounded-md ring-2 ring-white">
                       <Thumb src={p!.photos[0]?.src} size={36} />
                     </div>
                   ))}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-[15px] font-medium group-hover:underline">{c.name}</span>
-                  <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+                  <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
                     {items.length} products
                     {!c.visible && <Badge tone="quiet">Hidden</Badge>}
                     {c.onHome && <Badge>On home page</Badge>}
                   </span>
                 </div>
-                <ChevronIcon className="size-4 text-black/30" />
+                <ChevronIcon className="size-4 text-muted-foreground/60" />
               </Link>
             </li>
           );
@@ -106,7 +106,7 @@ function CollectionEditor({ source }: { source: Collection }) {
     <>
       <PageHeader back={{ href: "/admin/collections", label: "Collections" }} title={c.name || "Untitled collection"} />
       <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[1fr_320px]">
-        <Card title={`Products (${c.productIds.length})`} aside={<span className="text-[13px] text-muted">Shown in this order</span>}>
+        <Card title={`Products (${c.productIds.length})`} aside={<span className="text-[13px] text-muted-foreground">Shown in this order</span>}>
           <div className="flex gap-2">
             <Select
               label="Add a product"
@@ -115,9 +115,10 @@ function CollectionEditor({ source }: { source: Collection }) {
               onChange={(e) => setAdding(e.target.value)}
               options={[{ value: "", label: "Choose a product…" }, ...notIn.map((p) => ({ value: p.id, label: p.name }))]}
             />
-            <button
+            <Button
               type="button"
-              className={`${btn.secondary} self-end`}
+              variant="outline"
+              className="self-end"
               disabled={!adding}
               onClick={() => {
                 set("productIds", [...c.productIds, adding]);
@@ -125,40 +126,43 @@ function CollectionEditor({ source }: { source: Collection }) {
               }}
             >
               Add
-            </button>
+            </Button>
           </div>
           {c.productIds.length === 0 ? (
             <Empty title="No products yet">Add products here, or tick this collection on a product&apos;s page.</Empty>
           ) : (
-            <ol className="-mx-1 divide-y divide-black/10">
+            <ol className="-mx-1 divide-y">
               {c.productIds.map((id, i) => {
                 const p = products.find((x) => x.id === id);
                 if (!p) return null;
                 return (
                   <li key={id} className="flex items-center gap-2 px-1 py-2">
-                    <span className="w-6 text-right text-[13px] text-muted tabular-nums">{i + 1}</span>
+                    <span className="w-6 text-right text-[13px] text-muted-foreground tabular-nums">{i + 1}</span>
                     <Thumb src={p.photos[0]?.src} size={32} />
                     <span className="min-w-0 flex-1 truncate text-[15px]">{p.name}</span>
-                    <button type="button" className={btn.icon} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${p.name} up`}>
-                      <UpIcon className="size-5" />
-                    </button>
-                    <button
+                    <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${p.name} up`}>
+                      <UpIcon />
+                    </Button>
+                    <Button
                       type="button"
-                      className={btn.icon}
+                      variant="ghost"
+                      size="icon"
                       disabled={i === c.productIds.length - 1}
                       onClick={() => move(i, 1)}
                       aria-label={`Move ${p.name} down`}
                     >
-                      <DownIcon className="size-5" />
-                    </button>
-                    <button
+                      <DownIcon />
+                    </Button>
+                    <Button
                       type="button"
-                      className={`${btn.icon} text-sale`}
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive"
                       onClick={() => set("productIds", c.productIds.filter((x) => x !== id))}
                       aria-label={`Take ${p.name} out of this collection`}
                     >
-                      <CloseIcon className="size-5" />
-                    </button>
+                      <CloseIcon />
+                    </Button>
                   </li>
                 );
               })}
@@ -176,6 +180,7 @@ function CollectionEditor({ source }: { source: Collection }) {
           <ConfirmButton
             label="Delete collection"
             confirmLabel="Yes, delete it"
+            description="The collection is deleted for good. Its products stay on the shop."
             onConfirm={async () => {
               const result = await deleteCollection(c.id);
               if (result.ok) router.push("/admin/collections");

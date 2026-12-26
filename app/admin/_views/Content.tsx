@@ -3,14 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { CloseIcon, DownIcon, ExternalIcon, PlusIcon, UpIcon } from "../_components/icons";
 import { LinkList } from "../_components/LinkList";
 import {
   Badge,
-  btn,
   Card,
   Chips,
-  inputClass,
+  Notice,
   PageHeader,
   SaveBar,
   Select,
@@ -36,16 +37,16 @@ function swap<T>(list: T[], i: number, j: number) {
 function MoveButtons({ i, length, onMove, onRemove, name }: { i: number; length: number; onMove: (to: number) => void; onRemove?: () => void; name: string }) {
   return (
     <div className="flex">
-      <button type="button" className={btn.icon} disabled={i === 0} onClick={() => onMove(i - 1)} aria-label={`Move ${name} up`}>
-        <UpIcon className="size-5" />
-      </button>
-      <button type="button" className={btn.icon} disabled={i === length - 1} onClick={() => onMove(i + 1)} aria-label={`Move ${name} down`}>
-        <DownIcon className="size-5" />
-      </button>
+      <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => onMove(i - 1)} aria-label={`Move ${name} up`}>
+        <UpIcon />
+      </Button>
+      <Button type="button" variant="ghost" size="icon" disabled={i === length - 1} onClick={() => onMove(i + 1)} aria-label={`Move ${name} down`}>
+        <DownIcon />
+      </Button>
       {onRemove && (
-        <button type="button" className={`${btn.icon} text-sale`} onClick={onRemove} aria-label={`Remove ${name}`}>
-          <CloseIcon className="size-5" />
-        </button>
+        <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={onRemove} aria-label={`Remove ${name}`}>
+          <CloseIcon />
+        </Button>
       )}
     </div>
   );
@@ -99,10 +100,10 @@ export function PoliciesEditor() {
   return (
     <>
       <PageHeader back={back} title="Policies" />
-      <div className="mb-4 rounded-[2px] border border-black bg-white p-4 text-[15px] leading-relaxed">
+      <Notice>
         <strong className="font-semibold">Check these before launch.</strong> The sample wording promises things the shop
         doesn&apos;t do yet, such as card payment by PayPal, a FIRST50 code, 60-day returns and free shipping over $50.
-      </div>
+      </Notice>
       <Select
         label="Page"
         className="mb-4 md:max-w-sm"
@@ -134,7 +135,7 @@ function PolicyForm({ slug }: { slug: string }) {
       >
         <TextField label="Title" value={p.title} onChange={(e) => setDraft({ ...p, title: e.target.value })} />
         <TextArea label="Introduction" rows={2} value={p.intro} onChange={(e) => setDraft({ ...p, intro: e.target.value })} />
-        <p className="text-[13px] text-muted">Last changed {longDate(p.updatedAt)}.</p>
+        <p className="text-[13px] text-muted-foreground">Last changed {longDate(p.updatedAt)}.</p>
       </Card>
       {p.sections.map((s, i) => (
         <Card
@@ -167,14 +168,15 @@ function PolicyForm({ slug }: { slug: string }) {
           />
         </Card>
       ))}
-      <button
+      <Button
         type="button"
-        className={`${btn.secondary} self-start`}
+        variant="outline"
+        className="self-start"
         onClick={() => setDraft({ ...p, sections: [...p.sections, { heading: "", paragraphs: [], list: [] }] })}
       >
-        <PlusIcon className="size-5" />
+        <PlusIcon />
         Add a section
-      </button>
+      </Button>
       <SaveBar
         dirty={dirty}
         onDiscard={discard}
@@ -216,18 +218,18 @@ export function SizeChartsEditor() {
             { value: "men", label: "Men", count: draft.men.rows.length },
           ]}
         />
-        <Card title={which === "women" ? "Women's sizes" : "Men's sizes"} aside={<span className="text-[13px] text-muted">Body measurements in inches; cm are worked out</span>}>
+        <Card title={which === "women" ? "Women's sizes" : "Men's sizes"} aside={<span className="text-[13px] text-muted-foreground">Body measurements in inches; cm are worked out</span>}>
           {rows.length === 0 && (
-            <p className="text-[15px] text-muted">
+            <p className="text-[15px] text-muted-foreground">
               No sizes yet. Add one row per size, e.g. S, M, L, with chest, waist and hips measurements.
             </p>
           )}
           <ol className="flex flex-col gap-3">
             {rows.map((r, i) => (
-              <li key={i} className="flex flex-col gap-3 rounded-[2px] bg-surface p-3">
+              <li key={i} className="flex flex-col gap-3 rounded-md bg-muted p-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[15px] font-semibold">
-                    {r.label || "New size"} {r.uk && <span className="font-normal text-muted">· {r.uk}</span>}
+                    {r.label || "New size"} {r.uk && <span className="font-normal text-muted-foreground">· {r.uk}</span>}
                   </span>
                   <MoveButtons
                     i={i}
@@ -255,16 +257,17 @@ export function SizeChartsEditor() {
               </li>
             ))}
           </ol>
-          <button
+          <Button
             type="button"
-            className={`${btn.secondary} self-start`}
+            variant="outline"
+            className="self-start"
             onClick={() => setRows([...rows, { label: "", uk: "", us: "", bust: 0, waist: 0, hips: 0 }])}
           >
-            <PlusIcon className="size-5" />
+            <PlusIcon />
             Add a size
-          </button>
+          </Button>
         </Card>
-        <Card title="How to measure" aside={<span className="text-[13px] text-muted">For the {which === "women" ? "women's" : "men's"} chart</span>}>
+        <Card title="How to measure" aside={<span className="text-[13px] text-muted-foreground">For the {which === "women" ? "women's" : "men's"} chart</span>}>
           {tips.map((t, i) => (
             <div key={i} className="grid items-end gap-2 sm:grid-cols-[160px_1fr_auto]">
               <TextField label="Measurement" value={t.name} onChange={(e) => setTips(tips.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} />
@@ -278,10 +281,10 @@ export function SizeChartsEditor() {
               />
             </div>
           ))}
-          <button type="button" className={`${btn.secondary} self-start`} onClick={() => setTips([...tips, { name: "", how: "" }])}>
-            <PlusIcon className="size-5" />
+          <Button type="button" variant="outline" className="self-start" onClick={() => setTips([...tips, { name: "", how: "" }])}>
+            <PlusIcon />
             Add a tip
-          </button>
+          </Button>
         </Card>
       </div>
       <SaveBar
@@ -329,7 +332,7 @@ export function HomeEditor() {
       <PageHeader back={back} title="Home page" />
       <div className="flex flex-col gap-4 md:gap-6">
         <Card title="Big photo">
-          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[2px] bg-surface md:aspect-[2.3/1]">
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md bg-muted md:aspect-[2.3/1]">
             <Image src={h.heroImage} alt={h.heroAlt} fill sizes="(min-width: 1024px) 800px, 100vw" className="object-cover" />
           </div>
           <input
@@ -344,11 +347,11 @@ export function HomeEditor() {
               e.target.value = "";
             }}
           />
-          <button type="button" className={`${btn.secondary} self-start`} disabled={uploading} onClick={() => fileRef.current?.click()}>
+          <Button type="button" variant="outline" className="self-start" disabled={uploading} onClick={() => fileRef.current?.click()}>
             {uploading ? "Uploading…" : "Change photo"}
-          </button>
+          </Button>
           {photoError && (
-            <p role="alert" className="text-sm text-sale">
+            <p role="alert" className="text-sm text-destructive">
               {photoError}
             </p>
           )}
@@ -360,8 +363,8 @@ export function HomeEditor() {
             hint="Read aloud to people who can't see it, and used by Google."
           />
         </Card>
-        <Card title="Sections" aside={<span className="text-[13px] text-muted">Top to bottom</span>}>
-          <ol className="-my-1 flex flex-col divide-y divide-black/10">
+        <Card title="Sections" aside={<span className="text-[13px] text-muted-foreground">Top to bottom</span>}>
+          <ol className="-my-1 flex flex-col divide-y">
             {h.sections.map((s, i) => (
               <li key={s.id} className="flex items-center gap-3 py-2">
                 <div className="flex-1">
@@ -379,12 +382,12 @@ export function HomeEditor() {
           />
         </Card>
         <Card title="Perks">
-          <p className="-mt-2 text-[14px] text-muted">
+          <p className="-mt-2 text-[14px] text-muted-foreground">
             The four promises above the footer on most pages. Only promise what you do: the samples mention free delivery,
             money back and 24/7 support. Leave a perk empty to hide it.
           </p>
           {h.perks.map((pk, i) => (
-            <div key={i} className="grid gap-2 border-b border-black/10 pb-4 last:border-0 last:pb-0 sm:grid-cols-[220px_1fr]">
+            <div key={i} className="grid gap-2 border-b border-border pb-4 last:border-0 last:pb-0 sm:grid-cols-[220px_1fr]">
               <TextField label={`Perk ${i + 1}`} value={pk.title} onChange={(e) => set("perks", h.perks.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} />
               <TextField label="Short line" value={pk.body} onChange={(e) => set("perks", h.perks.map((x, k) => (k === i ? { ...x, body: e.target.value } : x)))} />
             </div>
@@ -395,7 +398,7 @@ export function HomeEditor() {
         dirty={dirty}
         onDiscard={discard}
         saveLabel="Publish changes"
-        extra={uploading ? <span className="text-sm text-muted">Wait for the photo to upload</span> : undefined}
+        extra={uploading ? <span className="text-sm text-muted-foreground">Wait for the photo to upload</span> : undefined}
         onSave={async () => {
           if (uploading) return "Wait for the photo to finish uploading.";
           const result = await saveHome(h);
@@ -418,7 +421,7 @@ export function StoryEditor() {
   return (
     <>
       <PageHeader back={back} title="Story pages" />
-      <p className="-mt-2 mb-5 max-w-xl text-[15px] text-muted">
+      <p className="-mt-2 mb-5 max-w-xl text-[15px] text-muted-foreground">
         Used on Our story, The cloth and Meet the weavers. Anything left empty is hidden on the shop.
       </p>
       <div className="flex flex-col gap-4 md:gap-6">
@@ -444,9 +447,9 @@ export function StoryEditor() {
           <TextArea label="Your story" rows={6} hint="Leave an empty line between paragraphs." {...f("founderStory")} />
         </Card>
         <Card title="Commitments">
-          <p className="-mt-2 text-[14px] text-muted">Keep only the ones you can stand behind.</p>
+          <p className="-mt-2 text-[14px] text-muted-foreground">Keep only the ones you can stand behind.</p>
           {s.commitments.map((c, i) => (
-            <div key={i} className="flex flex-col gap-2 border-b border-black/10 pb-4">
+            <div key={i} className="flex flex-col gap-2 border-b border-border pb-4">
               <div className="flex items-end gap-2">
                 <TextField
                   label={`Commitment ${i + 1}`}
@@ -462,19 +465,17 @@ export function StoryEditor() {
                   onRemove={() => setDraft({ ...s, commitments: s.commitments.filter((_, k) => k !== i) })}
                 />
               </div>
-              <textarea
+              <Textarea
                 aria-label={`Commitment ${i + 1} text`}
-                rows={2}
-                className={`${inputClass} h-auto py-2.5 leading-relaxed`}
                 value={c.body}
                 onChange={(e) => setDraft({ ...s, commitments: s.commitments.map((x, k) => (k === i ? { ...x, body: e.target.value } : x)) })}
               />
             </div>
           ))}
-          <button type="button" className={`${btn.secondary} self-start`} onClick={() => setDraft({ ...s, commitments: [...s.commitments, { title: "", body: "" }] })}>
-            <PlusIcon className="size-5" />
+          <Button type="button" variant="outline" className="self-start" onClick={() => setDraft({ ...s, commitments: [...s.commitments, { title: "", body: "" }] })}>
+            <PlusIcon />
             Add a commitment
-          </button>
+          </Button>
         </Card>
       </div>
       <SaveBar
@@ -534,7 +535,7 @@ export function SiteEditor() {
             />
           )}
         </Card>
-        <Card title="Social links" aside={<span className="text-[13px] text-muted">Empty ones are hidden</span>}>
+        <Card title="Social links" aside={<span className="text-[13px] text-muted-foreground">Empty ones are hidden</span>}>
           <div className="grid gap-4 sm:grid-cols-2">
             {(Object.keys(s.socials) as (keyof typeof s.socials)[]).map((k) => (
               <TextField

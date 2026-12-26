@@ -44,11 +44,11 @@ export function OrderProgress({ o, size = "small" }: { o: Order; size?: "small" 
           <div key={s.id} className={`flex flex-col gap-1.5 ${big ? "flex-1" : ""}`}>
             <span
               className={`block rounded-[1px] ${big ? "h-3" : "h-2.5 w-6"} ${
-                o.cancelled ? "bg-sale/20" : filled ? woven : "bg-surface ring-1 ring-black/10 ring-inset"
+                o.cancelled ? "bg-sale/20" : filled ? woven : "bg-muted ring-1 ring-black/10 ring-inset"
               }`}
             />
             {big && (
-              <span className={`text-[12px] font-medium ${filled ? "text-black" : "text-muted"}`}>{s.label}</span>
+              <span className={`text-[12px] font-medium ${filled ? "text-black" : "text-muted-foreground"}`}>{s.label}</span>
             )}
           </div>
         );

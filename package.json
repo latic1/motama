@@ -23,10 +23,14 @@
     "@neon/env": "^2.1.23",
     "@vercel/functions": "^4.0.0",
     "better-auth": "^1.7.30",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
+    "lucide-react": "^1.96.0",
     "motion": "^14.14.0",
     "next": "16.4.6",
     "pg": "^8.23.1",
+    "radix-ui": "^1.10.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1"
@@ -42,6 +46,7 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
+    "tw-animate-css": "^1.5.0",
     "typescript": "^5"
   }
 }

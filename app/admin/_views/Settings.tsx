@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox as CheckboxBase } from "@/components/ui/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PlusIcon } from "../_components/icons";
 import { LinkList } from "../_components/LinkList";
 import {
   Badge,
-  btn,
   Card,
   Checkbox,
   ConfirmButton,
   MoneyField,
+  Notice,
   PageHeader,
   SaveBar,
   Select,
@@ -96,20 +100,20 @@ export function CurrencySettings() {
             You set every price in <strong className="font-semibold">Ghana cedis (GH₵)</strong>. Shoppers can switch to US$, £
             or €, and see prices worked out from your rates below.
           </p>
-          <p className="text-[13px] text-muted">
+          <p className="text-[13px] text-muted-foreground">
             The currency they see first depends on where they are: Ghana → GH₵, United Kingdom → £, euro countries → €,
             everywhere else → US$.
           </p>
         </Card>
 
         <Card title="Exchange rates">
-          <p className="text-[14px] text-muted">
+          <p className="text-[14px] text-muted-foreground">
             {s.ratesUpdatedAt ? `Last changed ${dateTime(s.ratesUpdatedAt)}.` : "These are sample rates: check them before launch."}{" "}
             Rates don&apos;t update by themselves, so check them now and then against your bank or MoMo rate.
           </p>
           <ul className="flex flex-col gap-3">
             {s.currencies.map((c, i) => (
-              <li key={c.code} className="flex flex-col gap-3 rounded-[2px] bg-surface p-3">
+              <li key={c.code} className="flex flex-col gap-3 rounded-md bg-muted p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-[15px] font-semibold">{CURRENCY_NAME[c.code]}</span>
                   <span className="text-[14px] tabular-nums">
@@ -145,13 +149,13 @@ export function CurrencySettings() {
           <MoneyField label="A price in cedis" value={example} onChange={setExample} className="sm:max-w-60" />
           <ul className="grid grid-cols-3 gap-2">
             {s.currencies.map((c) => (
-              <li key={c.code} className="flex flex-col gap-0.5 rounded-[2px] border border-black/10 p-3">
-                <span className="text-[13px] text-muted">{c.code}</span>
+              <li key={c.code} className="flex flex-col gap-0.5 rounded-md border border-border p-3">
+                <span className="text-[13px] text-muted-foreground">{c.code}</span>
                 <span className="text-[20px] font-semibold tabular-nums">{money(convert(example ?? 0, c, s.bufferPercent), c.code)}</span>
               </li>
             ))}
           </ul>
-          <p className="text-[13px] text-muted">
+          <p className="text-[13px] text-muted-foreground">
             At checkout, shoppers abroad also see the amount in cedis, since that&apos;s what the payment provider charges.
           </p>
         </Card>
@@ -226,7 +230,7 @@ export function DeliverySettings() {
               return (
                 <Checkbox
                   key={r}
-                  label={<span className={elsewhere ? "text-black/35" : ""}>{r}</span>}
+                  label={<span className={elsewhere ? "text-muted-foreground/70" : ""}>{r}</span>}
                   checked={z.places.includes(r)}
                   onChange={(on) => setZone(z.id, { places: on ? [...z.places, r] : z.places.filter((x) => x !== r) })}
                 />
@@ -238,7 +242,9 @@ export function DeliverySettings() {
       <ConfirmButton
         label="Delete zone"
         confirmLabel="Yes, delete it"
-        className={`${btn.quiet} self-start text-sale`}
+        variant="ghost"
+        className="self-start"
+        description="Customers in this zone can't order until it's in another zone. Nothing changes on the shop until you save."
         onConfirm={() => setDraft({ ...s, zones: s.zones.filter((x) => x.id !== z.id) })}
       />
     </Card>
@@ -247,26 +253,26 @@ export function DeliverySettings() {
   return (
     <>
       <PageHeader back={back} title="Delivery" />
-      <div className="mb-4 rounded-[2px] border border-black bg-white p-4 text-[15px] leading-relaxed">
+      <Notice>
         <strong className="font-semibold">Live:</strong> checkout charges these prices, and only delivers to the regions and
         countries listed here. Saving changes them for shoppers straight away.
-      </div>
+      </Notice>
       <div className="flex flex-col gap-4 md:gap-6">
         <h2 className="text-[17px] font-semibold">In Ghana</h2>
         {missing.length > 0 && (
-          <p className="-mt-2 text-[14px] text-sale">Not in any zone yet, so customers there can&apos;t order: {missing.join(", ")}.</p>
+          <p className="-mt-2 text-[14px] text-destructive">Not in any zone yet, so customers there can&apos;t order: {missing.join(", ")}.</p>
         )}
         {s.zones.filter((z) => !z.abroad).map(zoneCard)}
-        <button type="button" className={`${btn.secondary} self-start`} onClick={() => add(false)}>
-          <PlusIcon className="size-5" />
+        <Button type="button" variant="outline" className="self-start" onClick={() => add(false)}>
+          <PlusIcon />
           Add a zone in Ghana
-        </button>
+        </Button>
         <h2 className="pt-2 text-[17px] font-semibold">Abroad</h2>
         {s.zones.filter((z) => z.abroad).map(zoneCard)}
-        <button type="button" className={`${btn.secondary} self-start`} onClick={() => add(true)}>
-          <PlusIcon className="size-5" />
+        <Button type="button" variant="outline" className="self-start" onClick={() => add(true)}>
+          <PlusIcon />
           Add a zone abroad
-        </button>
+        </Button>
       </div>
       {bar}
     </>
@@ -285,29 +291,33 @@ export function PaymentSettings() {
       <div className="flex flex-col gap-4 md:gap-6">
         <Card title="Payment provider">
           <p className="text-[15px]">Takes Mobile Money and card payments on the website and confirms them automatically.</p>
-          <div role="radiogroup" aria-label="Payment provider" className="grid gap-2 sm:grid-cols-2">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={2}
+            aria-label="Payment provider"
+            value={p.provider ?? ""}
+            // Tapping the chosen one again clears it.
+            onValueChange={(v) => set({ provider: (v || null) as typeof p.provider })}
+            className="grid w-full items-stretch sm:grid-cols-2"
+          >
             {(
               [
                 ["paystack", "Paystack", "MoMo on all networks and cards, including from abroad."],
                 ["hubtel", "Hubtel", "Strong for local MoMo; SMS from the same account."],
               ] as const
             ).map(([id, name, hint]) => (
-              <button
+              <ToggleGroupItem
                 key={id}
-                type="button"
-                role="radio"
-                aria-checked={p.provider === id}
-                onClick={() => set({ provider: p.provider === id ? null : id })}
-                className={`flex cursor-pointer flex-col items-start gap-1 rounded-[2px] border p-4 text-left transition-colors ${
-                  p.provider === id ? "border-black ring-1 ring-black" : "border-black/15 hover:border-black"
-                }`}
+                value={id}
+                className="h-auto w-full flex-col items-start gap-1 p-4 text-left whitespace-normal data-[state=on]:border-primary data-[state=on]:ring-1 data-[state=on]:ring-primary pointer-fine:h-auto"
               >
-                <span className="text-[16px] font-semibold">{name}</span>
-                <span className="text-[13px] text-muted">{hint}</span>
-              </button>
+                <span className="text-base font-semibold">{name}</span>
+                <span className="text-[13px] font-normal text-muted-foreground">{hint}</span>
+              </ToggleGroupItem>
             ))}
-          </div>
-          <p className="text-[13px] text-muted">
+          </ToggleGroup>
+          <p className="text-[13px] text-muted-foreground">
             {p.provider
               ? "Chosen, not connected. Connecting needs a merchant account in Mottama's name, which can take a few weeks to be approved."
               : "Not chosen yet. You'll need one before launch; apply early, as approval can take a few weeks."}
@@ -318,7 +328,7 @@ export function PaymentSettings() {
           <Toggle label="Telecel Cash" checked={p.momoNetworks.telecel} onChange={(v) => set({ momoNetworks: { ...p.momoNetworks, telecel: v } })} />
           <Toggle label="AirtelTigo Money" checked={p.momoNetworks.airteltigo} onChange={(v) => set({ momoNetworks: { ...p.momoNetworks, airteltigo: v } })} />
           <Toggle label="Visa and Mastercard" hint="Mainly for customers abroad." checked={p.cards} onChange={(v) => set({ cards: v })} />
-          <p className="text-[13px] text-muted">Pay on delivery isn&apos;t offered: every order is paid before it&apos;s packed.</p>
+          <p className="text-[13px] text-muted-foreground">Pay on delivery isn&apos;t offered: every order is paid before it&apos;s packed.</p>
         </Card>
         <Card title="Direct MoMo transfers">
           <Toggle
@@ -370,45 +380,42 @@ export function NotificationSettings() {
       <PageHeader back={back} title="Messages to customers" />
       <div className="flex flex-col gap-4 md:gap-6">
         <Card title="About orders">
-          <p className="-mt-2 text-[14px] text-muted">Email only goes to customers who gave an email address.</p>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] text-left text-[15px]">
-              <thead>
-                <tr className="border-b border-black/10 text-[13px] text-muted">
-                  <th className="py-2 pr-3 font-medium">Message</th>
-                  {CHANNELS.map((c) => (
-                    <th key={c.id} className="w-20 py-2 text-center font-medium">
-                      {c.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-black/10">
-                {EVENTS.map((e) => (
-                  <tr key={e.id}>
-                    <th scope="row" className="py-3 pr-3 align-top font-normal">
-                      <span className="block font-medium">{e.label}</span>
-                      {e.hint && <span className="block text-[13px] text-muted">{e.hint}</span>}
-                    </th>
-                    {CHANNELS.map((c) => (
-                      <td key={c.id} className="text-center">
-                        <input
-                          type="checkbox"
-                          aria-label={`${e.label} by ${c.label}`}
-                          className="size-5 cursor-pointer accent-black"
-                          checked={s.notifications[e.id][c.id]}
-                          onChange={(ev) => flip(e.id, c.id, ev.target.checked)}
-                        />
-                      </td>
-                    ))}
-                  </tr>
+          <p className="-mt-2 text-[14px] text-muted-foreground">Email only goes to customers who gave an email address.</p>
+          <Table className="min-w-[420px]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="pl-0">Message</TableHead>
+                {CHANNELS.map((c) => (
+                  <TableHead key={c.id} className="w-20 text-center">
+                    {c.label}
+                  </TableHead>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {EVENTS.map((e) => (
+                <TableRow key={e.id}>
+                  <TableHead scope="row" className="h-auto py-3 pl-0 whitespace-normal">
+                    <span className="block">{e.label}</span>
+                    {e.hint && <span className="block text-[13px] font-normal text-muted-foreground">{e.hint}</span>}
+                  </TableHead>
+                  {CHANNELS.map((c) => (
+                    <TableCell key={c.id} className="text-center">
+                      <CheckboxBase
+                        aria-label={`${e.label} by ${c.label}`}
+                        className="align-middle"
+                        checked={s.notifications[e.id][c.id]}
+                        onCheckedChange={(v) => flip(e.id, c.id, v === true)}
+                      />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </Card>
         <Card title="Offers and cart reminders" aside={<Badge tone="quiet">Later</Badge>}>
-          <p className="text-[15px] text-muted">
+          <p className="text-[15px] text-muted-foreground">
             Sent on WhatsApp only to customers who ticked “Send me offers”. Each message has a way to stop them. This comes after
             launch, once WhatsApp has approved the message templates.
           </p>
@@ -441,16 +448,22 @@ export function AccountSettings() {
           </div>
         </Card>
         <Card title="Staff" aside={<Badge tone="quiet">Later</Badge>}>
-          <p className="text-[15px] text-muted">
+          <p className="text-[15px] text-muted-foreground">
             For now you&apos;re the only person with access, as the owner. When helpers join, you&apos;ll invite them here and choose
             what each can do: orders only, products, or content.
           </p>
         </Card>
         <Card title="Preview data">
-          <p className="text-[15px] text-muted">
-            Start again from the sample products, orders and customers. Everything you changed in this preview is lost.
+          <p className="text-[15px] text-muted-foreground">
+            Payment, message and account settings are still samples kept in this browser. This puts them back as they were.
+            Products, orders, customers and content aren&apos;t touched.
           </p>
-          <ConfirmButton label="Reset preview" confirmLabel="Yes, reset everything" onConfirm={() => admin.reset()} />
+          <ConfirmButton
+            label="Reset preview"
+            confirmLabel="Yes, reset them"
+            description="Your payment, message and account settings go back to the samples. Everything else stays as it is."
+            onConfirm={() => admin.reset()}
+          />
         </Card>
       </div>
       {bar}

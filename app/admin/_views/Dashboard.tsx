@@ -1,19 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { ChevronIcon, PlusIcon } from "../_components/icons";
 import { OrderProgress, PaymentBadge, stageLabel } from "../_components/OrderProgress";
-import { Badge, btn, Card, PageHeader, Thumb } from "../_components/ui";
+import { Badge, Card, PageHeader, Thumb } from "../_components/ui";
 import { cedis, longDate, orderTotal, shortDate } from "../_lib/format";
-import { TODAY } from "../_lib/seed";
 import { useAdmin } from "../_lib/store";
 import type { Order } from "../_lib/types";
+import { useNow } from "../_lib/use-now";
 
 const DAY = 86400000;
 
 export function Dashboard() {
   const { orders, products, customers, settings } = useAdmin();
-  const now = Date.parse(TODAY);
+  const now = useNow();
+  // Ghana is on GMT all year.
+  const hour = new Date(now).getUTCHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const open = orders.filter((o) => !o.cancelled);
   const paid = open.filter((o) => o.payment.status !== "awaiting" && o.payment.status !== "unpaid");
   const sum = (list: Order[]) => list.reduce((n, o) => n + orderTotal(o) - o.payment.refunded, 0);
@@ -63,15 +67,15 @@ export function Dashboard() {
   return (
     <>
       <PageHeader
-        eyebrow={longDate(TODAY)}
-        title={`Good morning${settings.owner.name ? `, ${settings.owner.name.split(" ")[0]}` : ""}`}
+        eyebrow={longDate(new Date(now).toISOString())}
+        title={`${greeting}${settings.owner.name ? `, ${settings.owner.name.split(" ")[0]}` : ""}`}
         actions={
           <>
-            <Link href="/admin/orders/new" className={btn.secondary}>
+            <Link href="/admin/orders/new" className={buttonVariants({ variant: "outline" })}>
               <PlusIcon className="size-5" />
               Record an order
             </Link>
-            <Link href="/admin/products/new" className={btn.primary}>
+            <Link href="/admin/products/new" className={buttonVariants()}>
               <PlusIcon className="size-5" />
               Add product
             </Link>
@@ -90,8 +94,8 @@ export function Dashboard() {
               <li key={t.label}>
                 <Link
                   href={t.href}
-                  className={`flex h-full flex-col gap-1 rounded-[2px] border p-3.5 transition-colors md:p-4 ${
-                    t.count > 0 ? "border-black bg-white hover:bg-black/[0.03]" : "border-black/10 bg-white/60 text-muted"
+                  className={`flex h-full flex-col gap-1 rounded-md border p-3.5 transition-colors md:p-4 ${
+                    t.count > 0 ? "border-black bg-white hover:bg-black/[0.03]" : "border-border bg-white/60 text-muted-foreground"
                   }`}
                 >
                   <span className="flex items-center gap-2">
@@ -99,7 +103,7 @@ export function Dashboard() {
                     {t.count > 0 && <span className="size-2 rounded-full bg-ribbon ring-1 ring-black/20" aria-hidden />}
                   </span>
                   <span className="text-[15px] font-medium text-black">{t.label}</span>
-                  <span className="text-[13px] leading-snug text-muted">{t.hint}</span>
+                  <span className="text-[13px] leading-snug text-muted-foreground">{t.hint}</span>
                 </Link>
               </li>
             ))}
@@ -115,7 +119,7 @@ export function Dashboard() {
               </Link>
             }
           >
-            <ul className="-my-2 divide-y divide-black/10">
+            <ul className="-my-2 divide-y">
               {recent.map((o) => (
                 <OrderLine key={o.id} o={o} name={customers.find((c) => c.id === o.customerId)?.name ?? ""} />
               ))}
@@ -130,12 +134,12 @@ export function Dashboard() {
                   ["Last 7 days", lastWeek],
                 ].map(([label, amount]) => (
                   <div key={label} className="flex flex-col gap-1">
-                    <dt className="text-[13px] text-muted">{label}</dt>
+                    <dt className="text-[13px] text-muted-foreground">{label}</dt>
                     <dd className="text-[22px] leading-tight font-semibold tabular-nums">{cedis(amount as number)}</dd>
                   </div>
                 ))}
               </dl>
-              <p className="text-[13px] text-muted">
+              <p className="text-[13px] text-muted-foreground">
                 Paid orders, after refunds. Today&apos;s rate: US$1 = {cedis(usd.override ?? usd.rate)}.
               </p>
             </Card>
@@ -149,7 +153,7 @@ export function Dashboard() {
               }
             >
               {low.length === 0 ? (
-                <p className="text-[15px] text-muted">Everything that&apos;s on sale has stock.</p>
+                <p className="text-[15px] text-muted-foreground">Everything that&apos;s on sale has stock.</p>
               ) : (
                 <ul className="-my-1 flex flex-col">
                   {low.slice(0, 5).map((p) => (
@@ -178,7 +182,7 @@ export function Dashboard() {
                 ].map(([label, n]) => (
                   <div key={label} className="flex flex-col gap-0.5">
                     <dd className="text-[22px] font-semibold tabular-nums">{n}</dd>
-                    <dt className="text-[12px] leading-tight text-muted">{label}</dt>
+                    <dt className="text-[12px] leading-tight text-muted-foreground">{label}</dt>
                   </div>
                 ))}
               </dl>
@@ -201,15 +205,15 @@ export function OrderLine({ o, name }: { o: Order; name: string }) {
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <OrderProgress o={o} />
-            <span className="text-[13px] text-muted">{stageLabel(o)}</span>
+            <span className="text-[13px] text-muted-foreground">{stageLabel(o)}</span>
             {o.payment.status !== "paid" && <PaymentBadge status={o.payment.status} />}
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
           <span className="text-[15px] font-medium tabular-nums">{cedis(orderTotal(o))}</span>
-          <span className="text-[13px] text-muted">{shortDate(o.createdAt)}</span>
+          <span className="text-[13px] text-muted-foreground">{shortDate(o.createdAt)}</span>
         </div>
-        <ChevronIcon className="size-4 text-black/30" />
+        <ChevronIcon className="size-4 text-muted-foreground/60" />
       </Link>
     </li>
   );
