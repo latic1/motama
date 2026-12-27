@@ -20,6 +20,7 @@ export async function OverviewRoute() {
     <AccountShell>
       <AccountOverview
         profile={profileOf(signedIn)}
+        emailConfirmed={signedIn.user.emailVerified}
         latest={orders[0]}
         defaultAddress={addresses.find((a) => a.isDefault)}
       />

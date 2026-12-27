@@ -11,6 +11,7 @@ import {
   womenProducts,
 } from "../../data/products";
 import { defaultContent } from "../../lib/content-defaults";
+import { DEFAULT_MESSAGES } from "../../lib/content-types";
 import { DEFAULT_RATES } from "../../lib/rates";
 import type {
   AdminProduct,
@@ -275,15 +276,7 @@ export function seed(): AdminState {
         cards: true,
         manualMomo: { on: true, number: "", name: "" },
       },
-      notifications: {
-        signInCode: { whatsapp: true, sms: true, email: true },
-        orderPlaced: { whatsapp: true, sms: true, email: true },
-        paymentConfirmed: { whatsapp: true, sms: false, email: true },
-        shipped: { whatsapp: true, sms: true, email: true },
-        delivered: { whatsapp: true, sms: false, email: false },
-        refunded: { whatsapp: true, sms: false, email: true },
-      },
-      ownerAlerts: { whatsapp: true, email: true },
+      messages: DEFAULT_MESSAGES,
       owner: { name: "", email: "", phone: "" },
     },
   };

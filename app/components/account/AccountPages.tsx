@@ -20,6 +20,7 @@ import {
 } from "../../lib/account-types";
 import { Price } from "../Price";
 import { useShop } from "../shop-store";
+import { ConfirmEmailNotice } from "./AuthForms";
 import { Field, PrimaryButton, SecondaryButton, SelectField } from "./fields";
 import { OrderLines, OrderThumbs, StatusBadge } from "./OrderParts";
 import { REGIONS } from "./regions";
@@ -43,10 +44,12 @@ const itemCount = (o: CustomerOrder) => o.items.reduce((n, i) => n + i.qty, 0);
 
 export function AccountOverview({
   profile,
+  emailConfirmed,
   latest,
   defaultAddress,
 }: {
   profile: CustomerProfile;
+  emailConfirmed: boolean;
   latest: CustomerOrder | undefined;
   defaultAddress: SavedAddress | undefined;
 }) {
@@ -60,6 +63,8 @@ export function AccountOverview({
           From here you can follow your orders, update your details and manage your addresses.
         </p>
       </div>
+
+      {!emailConfirmed && <ConfirmEmailNotice email={profile.email} />}
 
       <div className="grid gap-2 md:grid-cols-2">
         <Card title="Latest order" action={<Link href="/account/orders" className={cardLink}>All orders</Link>}>

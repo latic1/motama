@@ -4,13 +4,15 @@ import { eq } from "drizzle-orm";
 import { refresh, updateTag } from "next/cache";
 import { getDb } from "../../db";
 import { exchangeRates, siteContent } from "../../db/schema";
-import { CONTENT_TAG, CURRENCY_KEY, type CurrencyExtras } from "../../lib/content";
+import { CONTENT_TAG, CURRENCY_KEY, MESSAGES_KEY, type CurrencyExtras } from "../../lib/content";
 import { defaultContent } from "../../lib/content-defaults";
 import {
   FOREIGN,
+  ORDER_EMAILS,
   type ChartRow,
   type ContentKey,
   type HomeContent,
+  type MessageSettings,
   type Policy,
   type SiteContent,
   type SiteInfo,
@@ -20,8 +22,8 @@ import {
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, photoUploadLink, type PhotoType } from "../../lib/storage";
 import { requireOwner } from "./owner";
 
-// Saving the shop's wording (Admin → Content) and exchange rates (Admin →
-// Settings → Currencies). Every action checks the owner is signed in, and
+// Saving the shop's wording (Admin → Content) and exchange rates and which emails are sent
+// (Admin → Settings). Every action checks the owner is signed in, and
 // cleans what it's given: anyone can call a server action directly.
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -37,7 +39,7 @@ const inches = (v: unknown) => {
   return Number.isFinite(n) && n >= 0 && n <= 200 ? Math.round(n * 10) / 10 : 0;
 };
 
-async function save(key: ContentKey | typeof CURRENCY_KEY, value: unknown) {
+async function save(key: ContentKey | typeof MESSAGES_KEY, value: unknown) {
   await getDb()
     .insert(siteContent)
     .values({ key, value })
@@ -233,6 +235,24 @@ export async function saveSite(input: SiteInfo): Promise<Result> {
     return done();
   } catch (e) {
     return failed("saveSite", e);
+  }
+}
+
+// ---- Messages to customers -----------------------------------------------------
+
+export async function saveMessages(input: MessageSettings): Promise<Result> {
+  await requireOwner();
+  if (!isObject(input) || !isObject(input.email)) return fail("Something in these settings couldn't be read.");
+  const email: Record<string, unknown> = input.email;
+  const value: MessageSettings = {
+    email: Object.fromEntries(ORDER_EMAILS.map((e) => [e, email[e] === true])) as MessageSettings["email"],
+    ownerNewOrder: input.ownerNewOrder === true,
+  };
+  try {
+    await save(MESSAGES_KEY, value);
+    return done();
+  } catch (e) {
+    return failed("saveMessages", e);
   }
 }
 

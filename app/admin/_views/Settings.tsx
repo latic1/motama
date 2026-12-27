@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
+import type { OrderEmail } from "../../lib/content-types";
 import { Button } from "@/components/ui/button";
-import { Checkbox as CheckboxBase } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PlusIcon } from "../_components/icons";
 import { LinkList } from "../_components/LinkList";
@@ -23,10 +22,11 @@ import {
 } from "../_components/ui";
 import { cedis, convert, CURRENCY_NAME, dateTime, money, SYMBOL } from "../_lib/format";
 import { GHANA_REGIONS } from "../_lib/seed";
-import { saveCurrencies } from "../_lib/content-actions";
+import { CatalogContext } from "../_lib/catalog-context";
+import { saveCurrencies, saveMessages } from "../_lib/content-actions";
 import { saveDeliveryZones } from "../_lib/sales-actions";
 import { admin, newId, useAdmin } from "../_lib/store";
-import type { AdminState, Channel, DeliveryZone, NotificationEvent } from "../_lib/types";
+import type { AdminState, DeliveryZone } from "../_lib/types";
 
 type S = AdminState["settings"];
 const back = { href: "/admin/settings", label: "Settings" };
@@ -60,7 +60,7 @@ export function SettingsHub() {
             hint: "Mobile Money, cards and the payment provider",
             aside: settings.payments.provider ? undefined : <Badge tone="action">No provider</Badge>,
           },
-          { href: "/admin/settings/notifications", title: "Messages to customers", hint: "What is sent by WhatsApp, SMS and email" },
+          { href: "/admin/settings/notifications", title: "Messages to customers", hint: "Which emails are sent about orders" },
           { href: "/admin/settings/account", title: "Your account", hint: "Your details, sign-in and staff" },
         ]}
       />
@@ -357,75 +357,72 @@ export function PaymentSettings() {
 
 /* ---------- Notifications ---------- */
 
-const EVENTS: { id: NotificationEvent; label: string; hint?: string }[] = [
-  { id: "signInCode", label: "Sign-in code", hint: "WhatsApp first; SMS or email only if it doesn't arrive." },
-  { id: "orderPlaced", label: "Order received" },
-  { id: "paymentConfirmed", label: "Payment confirmed" },
+const EMAILS: { id: OrderEmail; label: string; hint?: string }[] = [
+  { id: "orderPlaced", label: "Order received", hint: "Only for orders placed on the website." },
+  { id: "paymentConfirmed", label: "Payment confirmed", hint: "When you mark an order as paid." },
   { id: "shipped", label: "Order shipped", hint: "Includes the tracking or waybill number." },
   { id: "delivered", label: "Order delivered" },
   { id: "refunded", label: "Refund made" },
-];
-const CHANNELS: { id: Channel; label: string }[] = [
-  { id: "whatsapp", label: "WhatsApp" },
-  { id: "sms", label: "SMS" },
-  { id: "email", label: "Email" },
+  { id: "cancelled", label: "Order cancelled" },
 ];
 
 export function NotificationSettings() {
-  const { draft: s, setDraft, bar } = useSettingsDraft();
-  const flip = (e: NotificationEvent, c: Channel, v: boolean) =>
-    setDraft({ ...s, notifications: { ...s.notifications, [e]: { ...s.notifications[e], [c]: v } } });
+  // Saved in the database; the next email follows them straight away.
+  const { settings, site } = useAdmin();
+  const ready = useContext(CatalogContext)?.emailReady ?? false;
+  const { draft: m, setDraft, dirty, discard } = useDraft(settings.messages);
+  const placeholder = site.email.endsWith(".example");
   return (
     <>
       <PageHeader back={back} title="Messages to customers" />
+      {!ready && (
+        <Notice>
+          <strong className="font-semibold">Email isn&apos;t connected yet</strong>, so nothing below is sent. It needs the
+          Hostinger token and mailbox ID in the site&apos;s settings.
+        </Notice>
+      )}
       <div className="flex flex-col gap-4 md:gap-6">
-        <Card title="About orders">
-          <p className="-mt-2 text-[14px] text-muted-foreground">Email only goes to customers who gave an email address.</p>
-          <Table className="min-w-[420px]">
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-0">Message</TableHead>
-                {CHANNELS.map((c) => (
-                  <TableHead key={c.id} className="w-20 text-center">
-                    {c.label}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {EVENTS.map((e) => (
-                <TableRow key={e.id}>
-                  <TableHead scope="row" className="h-auto py-3 pl-0 whitespace-normal">
-                    <span className="block">{e.label}</span>
-                    {e.hint && <span className="block text-[13px] font-normal text-muted-foreground">{e.hint}</span>}
-                  </TableHead>
-                  {CHANNELS.map((c) => (
-                    <TableCell key={c.id} className="text-center">
-                      <CheckboxBase
-                        aria-label={`${e.label} by ${c.label}`}
-                        className="align-middle"
-                        checked={s.notifications[e.id][c.id]}
-                        onCheckedChange={(v) => flip(e.id, c.id, v === true)}
-                      />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-        <Card title="Offers and cart reminders" aside={<Badge tone="quiet">Later</Badge>}>
-          <p className="text-[15px] text-muted-foreground">
-            Sent on WhatsApp only to customers who ticked “Send me offers”. Each message has a way to stop them. This comes after
-            launch, once WhatsApp has approved the message templates.
+        <Card title="Emails about orders">
+          <p className="-mt-2 text-[14px] text-muted-foreground">Sent to customers who have an account or gave an email address.</p>
+          {EMAILS.map((e) => (
+            <Toggle
+              key={e.id}
+              label={e.label}
+              hint={e.hint}
+              checked={m.email[e.id]}
+              onChange={(on) => setDraft({ ...m, email: { ...m.email, [e.id]: on } })}
+            />
+          ))}
+          <p className="text-[13px] text-muted-foreground">
+            Emails for confirming an address and resetting a password are always sent.
           </p>
         </Card>
         <Card title="Alerts for you">
-          <Toggle label="New order on WhatsApp" checked={s.ownerAlerts.whatsapp} onChange={(v) => setDraft({ ...s, ownerAlerts: { ...s.ownerAlerts, whatsapp: v } })} />
-          <Toggle label="New order by email" checked={s.ownerAlerts.email} onChange={(v) => setDraft({ ...s, ownerAlerts: { ...s.ownerAlerts, email: v } })} />
+          <Toggle
+            label="New website order by email"
+            hint={
+              placeholder
+                ? "Add your real email address first, under Content → Contact and social."
+                : `Goes to ${site.email}, the address in Content → Contact and social.`
+            }
+            checked={m.ownerNewOrder}
+            onChange={(on) => setDraft({ ...m, ownerNewOrder: on })}
+          />
+        </Card>
+        <Card title="WhatsApp, SMS and offers" aside={<Badge tone="quiet">Later</Badge>}>
+          <p className="text-[15px] text-muted-foreground">
+            Order updates by WhatsApp and SMS, and offers to customers who ticked “Send me offers”, aren&apos;t connected yet.
+          </p>
         </Card>
       </div>
-      {bar}
+      <SaveBar
+        dirty={dirty}
+        onDiscard={discard}
+        onSave={async () => {
+          const result = await saveMessages(m);
+          if (!result.ok) return result.error;
+        }}
+      />
     </>
   );
 }
@@ -455,13 +452,13 @@ export function AccountSettings() {
         </Card>
         <Card title="Preview data">
           <p className="text-[15px] text-muted-foreground">
-            Payment, message and account settings are still samples kept in this browser. This puts them back as they were.
-            Products, orders, customers and content aren&apos;t touched.
+            Payment and account settings are still samples kept in this browser. This puts them back as they were.
+            Products, orders, customers, content and messages aren&apos;t touched.
           </p>
           <ConfirmButton
             label="Reset preview"
             confirmLabel="Yes, reset them"
-            description="Your payment, message and account settings go back to the samples. Everything else stays as it is."
+            description="Your payment and account settings go back to the samples. Everything else stays as it is."
             onConfirm={() => admin.reset()}
           />
         </Card>

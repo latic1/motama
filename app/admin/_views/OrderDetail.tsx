@@ -305,7 +305,7 @@ function OrderDetail({ o }: { o: Order }) {
                   />
                   <TextField label="Reason" value={refundWhy} onChange={(e) => setRefundWhy(e.target.value)} placeholder="e.g. Wrong size, returned" />
                   <p className="text-[13px] text-muted-foreground">
-                    Once a payment provider is connected, this sends the money back. For now it only records the refund.
+                    Send the money back first: this only records the refund. The customer is emailed only if refund emails are switched on and email is connected in Settings.
                   </p>
                   <Button
                     type="button"
@@ -328,7 +328,7 @@ function OrderDetail({ o }: { o: Order }) {
             <Card title="Cancel order">
               <Checkbox label="Put the items back in stock" checked={restock} onChange={setRestock} />
               {paidUp && refundable > 0 && (
-                <p className="text-[13px] text-muted-foreground">The customer has paid. Cancelling records a full refund of {cedis(refundable)}.</p>
+                <p className="text-[13px] text-muted-foreground">The customer has paid. Send {cedis(refundable)} back first: cancelling only records it as refunded. The customer is emailed only if cancellation emails are switched on and email is connected in Settings.</p>
               )}
               <ConfirmButton
                 label="Cancel order"

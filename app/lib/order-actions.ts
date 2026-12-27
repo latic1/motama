@@ -2,6 +2,7 @@
 
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { getDb } from "../db";
 import { addresses, orderEvents, orderItems, orders, productPhotos, products } from "../db/schema";
 import { readAddressInput, type AddressInput } from "./address-input";
@@ -10,6 +11,7 @@ import { getShopContent } from "./content";
 import type { Currency } from "./currency";
 import { getSignedInCustomer } from "./customer";
 import { getDeliveryZones } from "./delivery";
+import { emailCustomerAboutOrder, emailOwnerNewOrder } from "./order-emails";
 import { deliveryCharge, deliveryCountries, zoneFor } from "./delivery-types";
 
 // Placing an order from the shop's checkout. Everything the browser sends is
@@ -190,10 +192,11 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
         const count = await tx.$count(addresses, eq(addresses.customerId, customerId));
         if (count < 20) await tx.insert(addresses).values({ ...address, customerId, isDefault: count === 0 });
       }
-      return { number: order.number, stockChanged: rows.some((p) => p.trackStock) };
+      return { id: order.id, number: order.number, stockChanged: rows.some((p) => p.trackStock) };
     });
     // Stock changed: the shop shows the new counts (and "Sold out").
     if (result.stockChanged) updateTag(CATALOG_TAG);
+    after(() => Promise.all([emailCustomerAboutOrder(result.id, { kind: "orderPlaced" }), emailOwnerNewOrder(result.id)]));
     return { ok: true, number: result.number };
   } catch (e) {
     if (e instanceof Problem) return { ok: false, error: e.message, refresh: e.refresh };

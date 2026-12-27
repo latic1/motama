@@ -11,6 +11,8 @@ export type AdminData = Catalog &
   ShopContent & {
     /** When the server loaded this (see useNow). */
     now: number;
+    /** Whether the server has what it needs to send email. */
+    emailReady: boolean;
   };
 
 /** Products, collections, orders, customers, delivery zones, content and rates, handed down by the admin layout. */

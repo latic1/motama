@@ -59,6 +59,19 @@ export type SiteContent = {
 export type ContentKey = keyof SiteContent;
 export const CONTENT_KEYS: ContentKey[] = ["policies", "sizeCharts", "home", "story", "site"];
 
+/** Order emails the owner can switch on and off (Admin → Settings → Messages to customers). */
+export const ORDER_EMAILS = ["orderPlaced", "paymentConfirmed", "shipped", "delivered", "refunded", "cancelled"] as const;
+export type OrderEmail = (typeof ORDER_EMAILS)[number];
+export type MessageSettings = {
+  email: Record<OrderEmail, boolean>;
+  /** Email the shop's own address about each new website order. */
+  ownerNewOrder: boolean;
+};
+export const DEFAULT_MESSAGES: MessageSettings = {
+  email: { orderPlaced: true, paymentConfirmed: true, shipped: true, delivered: false, refunded: true, cancelled: true },
+  ownerNewOrder: true,
+};
+
 export type ForeignCurrency = Exclude<Currency, "GHS">;
 export const FOREIGN: ForeignCurrency[] = ["USD", "GBP", "EUR"];
 
