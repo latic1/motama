@@ -1,12 +1,14 @@
 import "server-only";
 
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 import { getDb } from "../db";
 import * as schema from "../db/schema";
 import { sendConfirmAddressEmail, sendPasswordChangedEmail, sendPasswordResetEmail } from "./auth-emails";
+import { NAME_ERROR, readName } from "./safe-text";
 
 // Sign-in with Better Auth, running in this app and storing its data in Neon.
 //
@@ -19,6 +21,13 @@ import { sendConfirmAddressEmail, sendPasswordChangedEmail, sendPasswordResetEma
 // account. Everyone who signs up is a customer: the "owner" role (the only one
 // allowed into the admin) is never set from a form, only by
 // `npm run admin:create-owner`.
+
+/** Better Auth accepts any text as a name, and names are used in emails. */
+function cleanName(value: string) {
+  const name = readName(value);
+  if (!name) throw new APIError("BAD_REQUEST", { code: "INVALID_NAME", message: NAME_ERROR });
+  return { data: { name } };
+}
 
 function createAuth() {
   return betterAuth({
@@ -59,6 +68,12 @@ function createAuth() {
       additionalFields: {
         // Never set from a sign-up form: only the owner script changes it.
         role: { type: "string", required: false, defaultValue: "customer", input: false },
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: { before: async (user) => cleanName(user.name) },
+        update: { before: async (user) => (user.name === undefined ? undefined : cleanName(user.name)) },
       },
     },
     session: {

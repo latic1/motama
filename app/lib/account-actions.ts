@@ -8,6 +8,7 @@ import { readAddressInput } from "./address-input";
 import { getSignedInCustomer } from "./customer";
 import { deliveryCountries } from "./delivery-types";
 import { getDeliveryZones } from "./delivery";
+import { NAME_ERROR, readName } from "./safe-text";
 
 // A signed-in customer changing their own details and addresses. Each action
 // checks who is signed in, and only ever touches that customer's rows.
@@ -23,9 +24,11 @@ const SIGNED_OUT = "You've been signed out. Please sign in again.";
 export async function updateProfile(input: { name: unknown; phone: unknown }): Promise<AccountResult> {
   const signedIn = await getSignedInCustomer();
   if (!signedIn) return fail(SIGNED_OUT);
-  const name = text(input.name, 120);
+  const typed = text(input.name, 200);
+  if (!typed) return fail("Please enter your name.");
+  const name = readName(typed);
   const phone = text(input.phone, 40);
-  if (!name) return fail("Please enter your name.");
+  if (!name) return fail(NAME_ERROR);
   const db = getDb();
   await db.transaction(async (tx) => {
     await tx.update(customers).set({ name, phone }).where(eq(customers.id, signedIn.customer.id));

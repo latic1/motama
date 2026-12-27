@@ -6,6 +6,7 @@ import { customers, orderItems, orders, user } from "../db/schema";
 import { getShopContent } from "./content";
 import { sendEmail } from "./email";
 import { buildEmail, siteUrl, type EmailContent, type EmailRow } from "./email-layout";
+import { forEmail, greeting } from "./safe-text";
 
 // Emails about orders. Call these after the order is saved, inside next's
 // after(), so a slow or failed email never holds up or undoes the order.
@@ -45,7 +46,7 @@ async function load(orderId: string) {
   ];
   // Only the town: the email may have been mistyped, so it shouldn't hand a
   // stranger the customer's street and phone number.
-  const place = [order.address.city, order.address.region, order.address.country].filter(Boolean).join(", ");
+  const place = [order.address.city, order.address.region, order.address.country].map((s) => forEmail(s ?? "")).filter(Boolean).join(", ");
   return { ...row, rows, place, to: row.accountEmail ?? row.email };
 }
 
@@ -57,7 +58,7 @@ export async function emailCustomerAboutOrder(orderId: string, event: OrderEmail
     if (!found?.to) return;
     const { order, rows, place } = found;
     const n = order.number;
-    const hello = `Hello ${found.name},`;
+    const hello = greeting(found.name);
     let c: EmailContent;
     switch (event.kind) {
       case "orderPlaced":
@@ -67,7 +68,7 @@ export async function emailCustomerAboutOrder(orderId: string, event: OrderEmail
           paragraphs: [
             hello,
             `We've received order ${n}. We'll contact you shortly to arrange payment, and prepare your order once it's paid.`,
-            `Delivering to: ${place}`,
+            ...(place ? [`Delivering to: ${place}`] : []),
           ],
           rows,
         };
@@ -146,12 +147,14 @@ export async function emailOwnerNewOrder(orderId: string) {
     const found = await load(orderId);
     if (!found) return;
     const { order, rows, place } = found;
+    const name = forEmail(found.name) || "a customer";
+    const phone = order.address.phone.replace(/[^\d+\s()-]/g, "");
     await sendEmail({
       to,
       ...buildEmail({
-        subject: `New order ${order.number} from ${found.name}`,
+        subject: `New order ${order.number} from ${name}`,
         heading: `New order ${order.number}`,
-        paragraphs: [`${found.name} placed an order on the website. It's waiting for payment.`, `Delivering to: ${place}\nPhone: ${order.address.phone}`],
+        paragraphs: [`This order from ${name} was placed on the website. It's waiting for payment.`, `Delivering to: ${place}\nPhone: ${phone}`],
         rows,
         button: { label: "Open the order", href: siteUrl(`/admin/orders/${order.id}`) },
       }),
