@@ -25,6 +25,7 @@ import { GHANA_REGIONS } from "../_lib/seed";
 import { CatalogContext } from "../_lib/catalog-context";
 import { saveCurrencies, saveMessages } from "../_lib/content-actions";
 import { saveDeliveryZones } from "../_lib/sales-actions";
+import { inviteAdmin, listAdminInvitations, retryAdminInvitationDelivery, revokeAdminInvitation } from "../_lib/invitation-actions";
 import { admin, newId, useAdmin } from "../_lib/store";
 import type { AdminState, DeliveryZone } from "../_lib/types";
 
@@ -429,10 +430,99 @@ export function NotificationSettings() {
 
 /* ---------- Account ---------- */
 
-export function AccountSettings() {
+export function AccountSettings({
+  initialInvitations = [],
+  canManageInvitations = false,
+}: {
+  initialInvitations?: Awaited<ReturnType<typeof listAdminInvitations>>;
+  canManageInvitations?: boolean;
+}) {
   const { draft: s, setDraft, bar } = useSettingsDraft();
   const o = s.owner;
   const set = (patch: Partial<S["owner"]>) => setDraft({ ...s, owner: { ...o, ...patch } });
+  const [staffName, setStaffName] = useState("");
+  const [staffEmail, setStaffEmail] = useState("");
+  const [staffRole, setStaffRole] = useState<"staff" | "owner">("staff");
+  const [inviteError, setInviteError] = useState("");
+  const [invitePending, setInvitePending] = useState(false);
+  const [retryingInvitationId, setRetryingInvitationId] = useState("");
+  const [invitations, setInvitations] = useState(initialInvitations);
+  const refreshInvitations = async () => setInvitations(await listAdminInvitations());
+  async function sendInvite() {
+    setInvitePending(true);
+    setInviteError("");
+    try {
+      let result;
+      try {
+        result = await inviteAdmin({ name: staffName, email: staffEmail, role: staffRole });
+      } catch {
+        setInviteError("The invitation could not be sent. Try again.");
+        return;
+      }
+      if (!result.ok) {
+        setInviteError(result.error);
+        return;
+      }
+      setStaffName("");
+      setStaffEmail("");
+      if (!result.delivered) setInviteError("Invitation saved, but email delivery failed. Retry it below.");
+      try {
+        await refreshInvitations();
+      } catch {
+        setInviteError(
+          result.delivered
+            ? "Invitation sent, but the list could not be refreshed. Refresh the page."
+            : "Invitation saved, but delivery failed and the list could not be refreshed. Refresh the page to retry.",
+        );
+      }
+    } finally {
+      setInvitePending(false);
+    }
+  }
+  async function revokeInvite(id: string) {
+    setInviteError("");
+    let result;
+    try {
+      result = await revokeAdminInvitation(id);
+    } catch {
+      setInviteError("The invitation could not be revoked. Try again.");
+      return;
+    }
+    if (!result.ok) {
+      setInviteError(`The invitation could not be revoked: ${result.error}`);
+      return;
+    }
+    try {
+      await refreshInvitations();
+    } catch {
+      setInviteError("Invitation revoked, but the list could not be refreshed. Refresh the page.");
+    }
+  }
+  async function retryInvite(id: string) {
+    setRetryingInvitationId(id);
+    setInviteError("");
+    try {
+      const result = await retryAdminInvitationDelivery(id);
+      if (!result.ok) {
+        setInviteError(result.error);
+        return;
+      }
+      if (!result.delivered) setInviteError("Email delivery failed again. The invitation remains available to retry.");
+      try {
+        await refreshInvitations();
+      } catch {
+        setInviteError(
+          result.delivered
+            ? "Invitation email sent, but the list could not be refreshed. Refresh the page."
+            : "Email delivery failed and the list could not be refreshed. Refresh the page to retry.",
+        );
+      }
+    } catch {
+      setInviteError("The delivery retry could not be completed. Try again.");
+    } finally {
+      setRetryingInvitationId("");
+    }
+  }
   return (
     <>
       <PageHeader back={back} title="Your account" />
@@ -444,12 +534,53 @@ export function AccountSettings() {
             <TextField label="WhatsApp number" type="tel" value={o.phone} onChange={(e) => set({ phone: e.target.value })} hint="Sign-in codes and new-order alerts." />
           </div>
         </Card>
-        <Card title="Staff" aside={<Badge tone="quiet">Later</Badge>}>
-          <p className="text-[15px] text-muted-foreground">
-            For now you&apos;re the only person with access, as the owner. When helpers join, you&apos;ll invite them here and choose
-            what each can do: orders only, products, or content.
-          </p>
-        </Card>
+        {canManageInvitations && <Card title="Staff and owners">
+          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_140px_auto] sm:items-end">
+            <TextField label="Name" value={staffName} onChange={(e) => setStaffName(e.target.value)} disabled={invitePending} />
+            <TextField label="Email" type="email" value={staffEmail} onChange={(e) => setStaffEmail(e.target.value)} disabled={invitePending} />
+            <Select
+              label="Role"
+              value={staffRole}
+              onChange={(e) => setStaffRole(e.target.value as "staff" | "owner")}
+              options={[{ value: "staff", label: "Staff" }, { value: "owner", label: "Owner" }]}
+            />
+            <Button type="button" onClick={sendInvite} disabled={invitePending || !staffName || !staffEmail}>
+              {invitePending ? "Sending..." : "Send invite"}
+            </Button>
+          </div>
+          {inviteError && <p className="mt-3 text-sm text-red-600">{inviteError}</p>}
+          {invitations.length > 0 && (
+            <div className="mt-5 divide-y border-t">
+              {invitations.map((invitation) => (
+                <div key={invitation.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-[15px] font-medium">{invitation.name} <span className="text-muted-foreground">({invitation.email})</span></p>
+                    <p className="text-xs text-muted-foreground capitalize">
+                      {invitation.role} · {invitation.status}
+                      {!invitation.deliveryJobId
+                        ? " · delivery status unavailable"
+                        : invitation.deliveredAt
+                          ? " · email sent"
+                          : invitation.claimedUntil
+                            ? " · delivery in progress"
+                            : " · email not sent"}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    {invitation.canRetry && (
+                      <Button type="button" variant="outline" disabled={retryingInvitationId === invitation.id} onClick={() => retryInvite(invitation.id)}>
+                        {retryingInvitationId === invitation.id ? "Sending..." : "Retry email"}
+                      </Button>
+                    )}
+                    {invitation.status === "pending" && (
+                      <Button type="button" variant="outline" onClick={() => revokeInvite(invitation.id)}>Revoke</Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>}
         <Card title="Preview data">
           <p className="text-[15px] text-muted-foreground">
             Payment and account settings are still samples kept in this browser. This puts them back as they were.

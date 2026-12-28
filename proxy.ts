@@ -13,5 +13,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Every admin page except the sign-in page.
-  matcher: ["/admin", "/admin/((?!sign-in).*)"],
+  matcher: ["/admin", "/admin/((?!sign-in|accept-invite).*)"],
 };

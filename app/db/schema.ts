@@ -37,8 +37,8 @@ const updatedAt = () =>
 
 // ---- Sign-in (Better Auth) --------------------------------------------------
 
-/** "owner" can use the admin; everyone else is a customer. */
-export const userRole = pgEnum("user_role", ["customer", "owner"]);
+/** Owner and staff can use the admin; everyone else is a customer. */
+export const userRole = pgEnum("user_role", ["customer", "owner", "staff"]);
 
 export const user = pgTable("user", {
   id: text().primaryKey(),
@@ -106,6 +106,45 @@ export const verification = pgTable(
   (t) => [index().on(t.identifier)],
 );
 
+export const adminInvitationStatus = pgEnum("admin_invitation_status", ["pending", "accepted", "revoked"]);
+
+/** Email invitations for people who are allowed to use the admin. */
+export const adminInvitation = pgTable(
+  "admin_invitation",
+  {
+    id: text().primaryKey(),
+    name: text().notNull(),
+    email: text().notNull(),
+    role: userRole().notNull(),
+    revision: integer().notNull().default(1),
+    tokenHash: text().notNull(),
+    status: adminInvitationStatus().notNull().default("pending"),
+    invitedBy: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    acceptedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.email), index().on(t.tokenHash)],
+);
+
+export const adminInvitationDelivery = pgTable(
+  "admin_invitation_delivery",
+  {
+    invitationId: text()
+      .primaryKey()
+      .references(() => adminInvitation.id, { onDelete: "cascade" }),
+    attempts: integer().notNull().default(0),
+    claimedUntil: timestamp({ withTimezone: true }),
+    lastAttemptAt: timestamp({ withTimezone: true }),
+    deliveredAt: timestamp({ withTimezone: true }),
+    lastError: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.claimedUntil)],
+);
+
 /** Counts sign-in attempts, so guessing passwords is slowed down across all servers. */
 export const rateLimit = pgTable("rate_limit", {
   id: text().primaryKey(),
@@ -113,6 +152,16 @@ export const rateLimit = pgTable("rate_limit", {
   count: integer().notNull(),
   lastRequest: bigint({ mode: "number" }).notNull(),
 });
+
+export const requestLimitEvent = pgTable(
+  "request_limit_event",
+  {
+    id: text().primaryKey(),
+    key: text().notNull(),
+    createdAt: bigint({ mode: "number" }).notNull(),
+  },
+  (t) => [index().on(t.key), index().on(t.createdAt)],
+);
 
 // ---- Choices ----------------------------------------------------------------
 

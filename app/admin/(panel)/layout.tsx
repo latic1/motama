@@ -7,8 +7,8 @@ import { CatalogProvider } from "../_lib/catalog-context";
 import { requireOwner } from "../_lib/owner";
 import { loadSales } from "../_lib/sales";
 
-// Every admin screen except sign-in sits inside the menu and tab bar, and only
-// the owner gets past this layout. Everyone else is sent to /admin/sign-in.
+// Every admin screen except sign-in sits inside the menu and tab bar. Owners
+// and staff can access the admin; everyone else is sent to /admin/sign-in.
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-surface" aria-busy="true" />}>

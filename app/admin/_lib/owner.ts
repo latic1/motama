@@ -16,6 +16,7 @@ export const requireOwner = cache(async () => {
   const requestHeaders = await headers();
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) redirect("/admin/sign-in");
-  if (session.user.role !== "owner") redirect("/admin/sign-in?denied=1");
-  return session.user;
+  const role = (session.user as typeof session.user & { role?: "customer" | "owner" | "staff" }).role;
+  if (role !== "owner" && role !== "staff") redirect("/admin/sign-in?denied=1");
+  return { ...session.user, role } as typeof session.user & { role: "owner" | "staff" };
 });

@@ -13,14 +13,16 @@ type Person = { id: string; name: string; email: string };
 // Links can be asked for by anyone who knows an address, so each account gets
 // a few an hour however many computers ask.
 const PER_HOUR = 5;
+export type DeliveryResult = { ok: true } | { ok: false };
 
 /** Runs in the background, so a problem is logged rather than thrown. */
 async function send(what: string, user: Person, build: () => ReturnType<typeof buildEmail>, limited = true) {
   try {
-    if (limited && !(await withinHourlyLimit(`email:${what}:${user.id}`, PER_HOUR))) return;
-    await sendEmail({ to: user.email, ...build() });
+    if (limited && !(await withinHourlyLimit(`email:${what}:${user.id}`, PER_HOUR))) return { ok: false } as DeliveryResult;
+    return { ok: await sendEmail({ to: user.email, ...build() }) } as DeliveryResult;
   } catch (e) {
     console.error(`The ${what} email failed`, e);
+    return { ok: false } as DeliveryResult;
   }
 }
 
@@ -66,4 +68,22 @@ export const sendConfirmAddressEmail = (user: Person, url: string) =>
       button: { label: "Confirm my email", href: url },
       note: "If you didn't create this account, you can ignore this email.",
     }),
+  );
+
+export const sendAdminInviteEmail = (invitation: { name: string; email: string }, token: string, role: "owner" | "staff") =>
+  send(
+    "admin-invite",
+    { id: invitation.email, ...invitation },
+    () =>
+      buildEmail({
+        subject: "You're invited to the Mottama admin",
+        heading: "You're invited",
+        paragraphs: [
+          `Hello ${invitation.name},`,
+          `You have been invited to use the Mottama admin as ${role === "owner" ? "an owner" : "a staff member"}. The invitation works once and expires in seven days.`,
+        ],
+        button: { label: "Create your admin account", href: siteUrl(`/admin/accept-invite?token=${encodeURIComponent(token)}`) },
+        note: "If you weren't expecting this invitation, you can ignore this email.",
+      }),
+    false,
   );

@@ -7,6 +7,7 @@ import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 import { getDb } from "../db";
 import * as schema from "../db/schema";
+import { AUTH_PASSWORD_MAX_LENGTH } from "./password-limits";
 import { sendConfirmAddressEmail, sendPasswordChangedEmail, sendPasswordResetEmail } from "./auth-emails";
 import { NAME_ERROR, readName } from "./safe-text";
 
@@ -45,10 +46,11 @@ function createAuth() {
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 12,
+      maxPasswordLength: AUTH_PASSWORD_MAX_LENGTH,
       resetPasswordTokenExpiresIn: 60 * 60, // an hour, as the email says
       // Whoever knew the old password is signed out too.
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: ({ user, token }) => sendPasswordResetEmail(user, token),
+      sendResetPassword: async ({ user, token }) => { await sendPasswordResetEmail(user, token); },
       onPasswordReset: async ({ user }) => {
         after(() => sendPasswordChangedEmail(user));
       },
@@ -57,7 +59,7 @@ function createAuth() {
     emailVerification: {
       sendOnSignUp: true,
       expiresIn: 60 * 60 * 24, // a day, as the email says
-      sendVerificationEmail: ({ user, url }) => sendConfirmAddressEmail(user, url),
+      sendVerificationEmail: async ({ user, url }) => { await sendConfirmAddressEmail(user, url); },
     },
     advanced: {
       // Emails go out after the answer is sent, so how long it takes doesn't
