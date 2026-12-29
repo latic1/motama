@@ -139,11 +139,23 @@ function Editor({ source }: { source: AdminProduct | null }) {
           setPhotoError(`${file.name}: ${link.error}`);
           continue;
         }
-        const put = await fetch(link.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-        if (!put.ok) throw new Error(String(put.status));
+        let put: Response;
+        try {
+          put = await fetch(link.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+        } catch {
+          setPhotoError(
+            `${file.name}: couldn't reach photo storage. Check your connection and make sure the R2 bucket allows PUT from this site's origin with the Content-Type header.`,
+          );
+          continue;
+        }
+        if (!put.ok) {
+          setPhotoError(`${file.name}: photo storage rejected the upload (HTTP ${put.status}).`);
+          continue;
+        }
         added.push({ src: link.url, alt: p.name });
-      } catch {
-        setPhotoError(`${file.name}: couldn't upload. Check your connection and try again.`);
+      } catch (error) {
+        console.error("Product photo upload failed", error);
+        setPhotoError(`${file.name}: couldn't prepare the upload. Check storage settings and try again.`);
       } finally {
         setUploading((n) => n - 1);
       }
