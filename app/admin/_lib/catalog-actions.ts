@@ -146,7 +146,7 @@ export async function saveProduct(input: AdminProduct): Promise<ActionResult<{ i
     if (isTaken(e)) return fail("Another product already uses this web address. Change the name or the web address.");
     if ((e as Error).message === "not-found") return fail("This product no longer exists.");
     console.error("saveProduct failed", e);
-    return fail("Couldn't save just now. Try again in a moment.");
+    return fail("Couldn't save this product. Your changes are still here. Retry, and check the app server logs if it keeps happening.");
   }
 }
 

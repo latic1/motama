@@ -578,6 +578,7 @@ function Editor({ source }: { source: AdminProduct | null }) {
         onSave={save}
         onDiscard={isNew ? undefined : discard}
         saveLabel={isNew ? "Add product" : "Save changes"}
+        saveFailureMessage="The save request failed. Retry the save, or refresh to retry."
       />
     </>
   );

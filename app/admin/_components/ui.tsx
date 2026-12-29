@@ -386,19 +386,35 @@ export function Choices<T extends string>({
 
 /** Product photo in the shop's 4:5 shape. `size` is the width in px, or "fill" for the parent's width. */
 export function Thumb({ src, alt = "", size = 48 }: { src?: string; alt?: string; size?: number | "fill" }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const box =
     size === "fill"
       ? { className: "w-full aspect-[4/5]", style: undefined, sizes: "(min-width: 810px) 200px, 45vw" }
       : { className: "shrink-0", style: { width: size, height: size * 1.25 }, sizes: `${size * 2}px` };
-  if (!src)
+  const imageFailed = !!src && failedSrc === src;
+  if (!src || imageFailed)
     return (
-      <div style={box.style} className={`flex items-center justify-center rounded-md bg-muted text-muted-foreground/60 ${box.className}`}>
+      <div
+        style={box.style}
+        role={imageFailed ? "img" : undefined}
+        aria-label={imageFailed ? `Photo unavailable${alt ? `: ${alt}` : ""}` : undefined}
+        className={`flex flex-col items-center justify-center gap-2 rounded-md bg-muted px-3 text-center text-muted-foreground/70 ${box.className}`}
+      >
         <PhotoIcon className="size-5" />
+        {size === "fill" && imageFailed && <span className="text-sm">Photo couldn&apos;t be loaded</span>}
       </div>
     );
   return (
     <div style={box.style} className={`relative overflow-hidden rounded-md bg-muted ${box.className}`}>
-      <Image src={src} alt={alt} fill sizes={box.sizes} unoptimized={src.startsWith("blob:")} className="object-cover" />
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        sizes={box.sizes}
+        unoptimized={src.startsWith("blob:") || src.startsWith("https://")}
+        onError={() => setFailedSrc(src)}
+        className="object-cover"
+      />
     </div>
   );
 }
@@ -432,6 +448,7 @@ export function SaveBar({
   onSave,
   onDiscard,
   saveLabel = "Save changes",
+  saveFailureMessage = "Couldn't save just now. Try again in a moment.",
   extra,
 }: {
   dirty: boolean;
@@ -439,11 +456,13 @@ export function SaveBar({
   onSave: () => void | string | Promise<void | string>;
   onDiscard?: () => void;
   saveLabel?: string;
+  saveFailureMessage?: string;
   extra?: ReactNode;
 }) {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [refreshRequired, setRefreshRequired] = useState(false);
   useEffect(() => {
     if (!saved) return;
     const t = setTimeout(() => setSaved(false), 2500);
@@ -452,7 +471,7 @@ export function SaveBar({
   return (
     <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-6 border-t border-border bg-white/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8 lg:bottom-0">
       <div className="flex items-center justify-end gap-2">
-        <p aria-live="polite" className="mr-auto text-sm text-muted-foreground">
+        <p aria-live="polite" aria-atomic="true" role={error ? "alert" : undefined} className="mr-auto text-sm text-muted-foreground">
           {busy ? (
             "Saving…"
           ) : error ? (
@@ -466,6 +485,11 @@ export function SaveBar({
           )}
         </p>
         {extra}
+        {refreshRequired && (
+          <Button type="button" variant="outline" onClick={() => window.location.reload()}>
+            Refresh page
+          </Button>
+        )}
         {onDiscard && dirty && (
           <Button type="button" variant="ghost" onClick={onDiscard}>
             Discard
@@ -477,12 +501,20 @@ export function SaveBar({
           onClick={async () => {
             setBusy(true);
             setError("");
+            setRefreshRequired(false);
             try {
               const problem = await onSave();
               if (typeof problem === "string") setError(problem);
               else setSaved(true);
-            } catch {
-              setError("Couldn't save just now. Try again in a moment.");
+            } catch (caught) {
+              const staleAction =
+                caught instanceof Error && /Failed to find Server Action|older or newer deployment/i.test(caught.message);
+              setError(
+                staleAction
+                  ? "This page is from an older app version. Refresh to continue; unsaved changes may be lost."
+                  : `${saveFailureMessage} Refreshing may discard your unsaved changes.`,
+              );
+              setRefreshRequired(true);
             } finally {
               setBusy(false);
             }
