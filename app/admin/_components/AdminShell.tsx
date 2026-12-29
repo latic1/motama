@@ -41,13 +41,14 @@ export const NAV: NavItem[] = [
   { href: "/admin/products", label: "Products", icon: TagIcon },
   { href: "/admin/collections", label: "Collections", icon: StackIcon },
   { href: "/admin/customers", label: "Customers", icon: UsersIcon },
+  { href: "/admin/team", label: "Team", icon: UsersIcon },
   { href: "/admin/content", label: "Content", icon: TextIcon },
   { href: "/admin/settings", label: "Settings", icon: GearIcon },
 ];
 
 // Phone tab bar: the four daily jobs, and everything else under More.
 const TABS: NavItem[] = [NAV[0], NAV[1], NAV[2], NAV[4], { href: "/admin/more", label: "More", icon: MenuIcon }];
-const UNDER_MORE = ["/admin/collections", "/admin/content", "/admin/settings", "/admin/more"];
+const UNDER_MORE = ["/admin/collections", "/admin/team", "/admin/content", "/admin/settings", "/admin/more"];
 
 const isActive = (path: string | null, href: string) =>
   !!path && (href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`));

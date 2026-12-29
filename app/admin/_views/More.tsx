@@ -12,6 +12,7 @@ export function MorePage() {
       <LinkList
         items={[
           { href: "/admin/collections", title: "Collections", hint: "Women, Men and new drops" },
+          { href: "/admin/team", title: "Team", hint: "Invite staff and owners" },
           { href: "/admin/content", title: "Content", hint: "Policies, size charts, home page, story pages" },
           { href: "/admin/settings", title: "Settings", hint: "Currencies, delivery, payments, messages" },
         ]}
