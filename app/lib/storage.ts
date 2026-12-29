@@ -2,6 +2,7 @@ import "server-only";
 
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { normalizePhotoPublicUrl } from "./photo-public-url";
 
 // Product photos live in Cloudflare R2, which speaks the S3 protocol.
 //
@@ -17,7 +18,7 @@ function settings() {
     accessKeyId: process.env.R2_ACCESS_KEY_ID,
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
     bucket: process.env.R2_BUCKET,
-    publicUrl: process.env.R2_PUBLIC_URL?.replace(/\/+$/, ""),
+    publicUrl: normalizePhotoPublicUrl(process.env.R2_PUBLIC_URL),
   };
   const missing = Object.entries(s)
     .filter(([, v]) => !v)
@@ -71,6 +72,12 @@ export async function photoUploadLink(folder: string, type: PhotoType) {
 /** Removes a photo. Only for addresses in this bucket. */
 export async function deletePhoto(url: string) {
   const { client, bucket, publicUrl } = r2();
-  if (!url.startsWith(`${publicUrl}/`)) return;
-  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: url.slice(publicUrl.length + 1) }));
+  let candidate: string | undefined;
+  try {
+    candidate = normalizePhotoPublicUrl(url);
+  } catch {
+    return;
+  }
+  if (!candidate?.startsWith(`${publicUrl}/`)) return;
+  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: candidate.slice(publicUrl.length + 1) }));
 }

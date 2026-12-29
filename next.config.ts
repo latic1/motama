@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
+import { normalizePhotoPublicUrl } from "./app/lib/photo-public-url";
 
 // Product photos uploaded in the admin are served from Cloudflare R2.
-const photoHost = process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL) : null;
+const photoPublicUrl = normalizePhotoPublicUrl(process.env.R2_PUBLIC_URL);
+const photoHost = photoPublicUrl ? new URL(photoPublicUrl) : null;
 // Hostinger keeps each deployment in its own hbuilds/versions/<id> directory.
 const cwdParts = process.cwd().split(/[\\/]/);
 const hbuildsIndex = cwdParts.lastIndexOf("hbuilds");

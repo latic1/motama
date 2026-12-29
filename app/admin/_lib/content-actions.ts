@@ -6,6 +6,7 @@ import { getDb } from "../../db";
 import { exchangeRates, siteContent } from "../../db/schema";
 import { CONTENT_TAG, CURRENCY_KEY, MESSAGES_KEY, type CurrencyExtras } from "../../lib/content";
 import { defaultContent } from "../../lib/content-defaults";
+import { normalizePhotoPublicUrl } from "../../lib/photo-public-url";
 import {
   FOREIGN,
   ORDER_EMAILS,
@@ -127,8 +128,17 @@ export async function saveSizeCharts(input: SiteContent["sizeCharts"]): Promise<
 function heroImage(v: unknown) {
   const url = text(v, 500);
   if (/^\/images\/[\w-]+(\/[\w-]+)*\.(webp|jpe?g|png|avif)$/i.test(url)) return url;
-  const base = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
-  if (base && url.startsWith(`${base}/home/`) && /^[\w-]+\.(webp|jpe?g|png|avif)$/i.test(url.slice(base.length + 6))) return url;
+  const base = normalizePhotoPublicUrl(process.env.R2_PUBLIC_URL);
+  let candidate: string | undefined;
+  try {
+    candidate = normalizePhotoPublicUrl(url);
+  } catch {
+    return null;
+  }
+  const homePrefix = base ? `${base}/home/` : "";
+  if (homePrefix && candidate?.startsWith(homePrefix) && /^[\w-]+\.(webp|jpe?g|png|avif)$/i.test(candidate.slice(homePrefix.length))) {
+    return candidate;
+  }
   return null;
 }
 
